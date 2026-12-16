@@ -1,11 +1,9 @@
 import { die, shuffle, rerollValue, bankRoll, bankValue, deckDraw, deckValue, skipWin, bestSkip, offerLoss, fromLoss } from '@lib/math.js';
-import { h, paint, btn, row, say, big, facts, dieFace, num, signed, money, pct, count } from '../ui.js';
+import { h, paint, btn, row, say, big, facts, dieFace, playingCard, num, signed, money, pct, count } from '../ui.js';
 
-const ink = 'fill="#fffef8" stroke="#17324d" stroke-width="2"', dot = (x, y) => `<circle cx="${x}" cy="${y}" r="3.2" fill="#17324d"/>`;
 
 const threeRolls = {
   id: 'three-rolls',
-  icon: `<rect x="5" y="5" width="34" height="34" rx="7" ${ink}/>${dot(14, 14)}${dot(22, 22)}${dot(30, 30)}`,
   score: { kind: 'avg', label: 'Your average', fmt: money, perfect: money(rerollValue(3)) },
   play(stage, done) {
     let rolls = 0, face = 0, lost = 0; const slips = [];
@@ -30,7 +28,6 @@ const threeRolls = {
 
 const rollOrBank = {
   id: 'roll-or-bank',
-  icon: `<rect x="5" y="5" width="34" height="34" rx="7" fill="#b8322a" stroke="#17324d" stroke-width="2"/>${[14, 22, 30].map((y) => `<circle cx="15" cy="${y}" r="3.2" fill="#fffef8"/><circle cx="29" cy="${y}" r="3.2" fill="#fffef8"/>`).join('')}`,
   score: { kind: 'avg', label: 'Your average', fmt: money, perfect: money(bankValue(0)) },
   play(stage, done) {
     let pot = 0, last = 0, lost = 0; const slips = [];
@@ -53,7 +50,6 @@ const rollOrBank = {
 
 const redBlack = {
   id: 'red-and-black',
-  icon: `<rect x="4" y="8" width="20" height="29" rx="3" ${ink}/><rect x="19" y="8" width="20" height="29" rx="3" ${ink}/><circle cx="12" cy="22" r="4" fill="#17324d"/><circle cx="29" cy="22" r="4.5" fill="#b8322a"/>`,
   score: { kind: 'avg', label: 'Your average', fmt: money, perfect: money(deckValue(26, 26)) },
   play(stage, done) {
     const deck = shuffle([...Array(52).keys()]).map((c) => ({ red: c < 26, label: ['A', 2, 3, 4, 5, 6, 7, 8, 9, 10, 'J', 'Q', 'K'][c % 13] + (c < 13 ? '♥' : c < 26 ? '♦' : c < 39 ? '♠' : '♣') }));
@@ -71,7 +67,7 @@ const redBlack = {
     const stop = () => { const v = deckValue(red, black); slip(v, `You stopped with ${red} red and ${black} black left. Playing on was worth another ${money(v)}.`); end(); };
     const draw = (over) => {
       const c = deck[i - 1];
-      paint(stage, h('div', { class: `card ${c ? (c.red ? 'red' : '') : 'back'}`, role: 'img', 'aria-label': c ? c.label : 'Face-down deck' }, c?.label ?? ''),
+      paint(stage, playingCard(c?.label.slice(0, -1), c?.label.slice(-1), { isNew: !!c, deck: !c || i < 52 }),
         big(score ? signed(score).replace(/(\d)/, '$$$1') : '$0'), facts([['Red left', red], ['Black left', black]]),
         over ? null : row(btn('Stop', stop), btn('Turn a card', turn, { main: true })));
     };
@@ -82,7 +78,6 @@ const redBlack = {
 const OFFERS = 20;
 const bestOffer = {
   id: 'best-offer',
-  icon: `<path d="M7 13h30v22H7z" ${ink}/><path d="M7 13l15 13 15-13" fill="none" stroke="#17324d" stroke-width="2"/>`,
   score: { kind: 'win', label: 'You won', perfect: pct(skipWin(bestSkip(OFFERS), OFFERS)) },
   play(stage, done) {
     const size = 10 ** (2 + Math.random() * 3);

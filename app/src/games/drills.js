@@ -6,7 +6,6 @@ const ROUND = 10;
 const shown = (a) => num(a, Math.abs(a) < 1 ? 4 : 2);
 const interview = {
   id: 'interview-questions',
-  icon: '<path d="M6 7h32v23H20l-8 8v-8H6z" fill="#fffef8" stroke="#17324d" stroke-width="2"/><path d="M12 15h20M12 22h13" stroke="#17324d" stroke-width="2.5"/>',
   score: { kind: 'avg', label: 'Your average', fmt: (x) => `${num(x, 1)} of 10`, perfect: '10 of 10' },
   play(stage, done) {
     const qs = drawQuestions(ROUND); let i = 0, right = 0;
@@ -32,7 +31,6 @@ const interview = {
 
 const sprint = {
   id: 'mental-math',
-  icon: '<circle cx="22" cy="24" r="15" fill="#fffef8" stroke="#17324d" stroke-width="2"/><path d="M22 24V14M22 24l7 4M18 5h8" stroke="#17324d" stroke-width="2.5" fill="none"/>',
   score: { kind: 'best', label: 'Your best', fmt: (x) => `${num(x, 1)}/min`, perfect: '10/min', perfectLabel: 'Full marks' },
   play(stage, done) {
     let timer = null;
@@ -58,7 +56,6 @@ const sprint = {
 
 const sequences = {
   id: 'number-sequences',
-  icon: '<g fill="#17324d" font-size="13" font-weight="700" text-anchor="middle"><circle cx="9" cy="22" r="7" fill="#fffef8" stroke="#17324d" stroke-width="2"/><circle cx="35" cy="22" r="7" fill="#d9a93c" stroke="#17324d" stroke-width="2"/><path d="M18 22h8M23 19l3 3-3 3" fill="none" stroke="currentColor" stroke-width="2"/><text x="35" y="27">?</text></g>',
   score: { kind: 'avg', label: 'Your average', fmt: (x) => `${num(x, 1)} of 8`, perfect: '8 of 8' },
   play(stage, done) {
     const qs = drawSequences(8), start = performance.now(); let i = 0, right = 0;

@@ -6,6 +6,7 @@ Classic quant finance interview games, scored on your decisions instead of your 
 
 - **19 games and drills:** dice and card games, market making, bet sizing, three-card poker, probability questions, number sequences, mental math and more
 - **8 firm tracks:** Jane Street, Citadel Securities, Optiver, SIG, IMC, DRW, Five Rings and Akuna, each with a mock interview and its sources
+- **Search and settings:** find any game by name or topic, switch between light and dark, and reset your scores
 - **Scoring:** every round is graded from 0 to 100 against perfect play, with averages by skill and by firm
 - **A Claude plugin:** the same games, with Claude as your interviewer
 
@@ -67,11 +68,13 @@ npm run build   # writes the site to docs/
 ## Credits
 
 **Interface**
+- [Rare UI](https://rareui.com) by Swami Malode: Animated Counter for scores, Bounce Sidebar for the menu, and Web Search, adapted into the game search. These files are in `app/src/components/rare-ui` under their own license (MIT with the Commons Clause and an attribution requirement), not this repo's.
 - [shadcn/ui](https://ui.shadcn.com) (MIT): component patterns
-- [Radix Primitives](https://www.radix-ui.com) (MIT): accordion, dialog, progress and segmented control
-- [RareUI](https://rareui.in) by Swapnil Kalambe: inspired the floating navigation and the press-and-hold button. Both were built from scratch, with no RareUI code.
+- [Radix Primitives](https://www.radix-ui.com) (MIT): accordion, dialog, progress, switch and segmented control
+- [Liquid Glass React](https://github.com/rdev/liquid-glass-react) by Max Rovensky: reference for bending light at the edge of a panel. The lens here is our own code.
+- [RareUI](https://rareui.in) by Swapnil Kalambe, a different library with a similar name: inspired the floating tab bar and the press-and-hold button, built from scratch here
 - [Apple Human Interface Guidelines](https://developer.apple.com/design/human-interface-guidelines): design principles
-- [Motion](https://motion.dev), [Lucide](https://lucide.dev), [React](https://react.dev), [Tailwind CSS](https://tailwindcss.com) and [Vite](https://vite.dev)
+- [Motion](https://motion.dev), [Lucide](https://lucide.dev), [Inter](https://rsms.me/inter/), [React](https://react.dev), [Tailwind CSS](https://tailwindcss.com) and [Vite](https://vite.dev)
 
 **The book**
 - *A Practical Guide to Quantitative Finance Interviews* by Xinfeng Zhou inspired the project. None of its text is used here. If QuantTrainer helps you, buy the book.
@@ -83,4 +86,4 @@ npm run build   # writes the site to docs/
 
 Firm sources are listed on each track and on the site's Credits page. Licenses for bundled packages are in [`docs/third-party-licenses.md`](docs/third-party-licenses.md).
 
-Made by [Lucian Lonsdale](https://lucianlonsdale.xyz) with Claude. MIT licensed. Not financial advice.
+Made by [Lucian Lonsdale](https://lucianlonsdale.xyz) with Claude. MIT licensed, except the Rare UI components noted above. Not financial advice.

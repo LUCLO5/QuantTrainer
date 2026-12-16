@@ -80,10 +80,13 @@ export const DISCLAIMER = 'QuantTrainer is an independent study project. It is n
 export const credits = [
   { title: 'Interface', items: [
     ['shadcn/ui', 'https://ui.shadcn.com', 'Component patterns for buttons, badges, cards and lists. MIT.'],
-    ['Radix Primitives', 'https://www.radix-ui.com', 'Accessible accordion, dialog, progress bar and segmented control. MIT.'],
-    ['RareUI by Swapnil Kalambe', 'https://rareui.in', 'Inspired the floating navigation and the press-and-hold button. Built from scratch here, with no RareUI code.'],
-    ['Apple Human Interface Guidelines', 'https://developer.apple.com/design/human-interface-guidelines', 'The principles behind the layout, type and grouped lists. Not affiliated with Apple.'],
+    ['Radix Primitives', 'https://www.radix-ui.com', 'Accessible accordion, dialog, progress bar, switch and segmented control. MIT.'],
+    ['Rare UI by Swami Malode', 'https://rareui.com', 'Animated Counter for scores, Bounce Sidebar for the menu, and Web Search, adapted into the game search. MIT with the Commons Clause and an attribution requirement.'],
+    ['Apple Human Interface Guidelines', 'https://developer.apple.com/design/human-interface-guidelines', 'The principles behind the layout, type and Liquid Glass layers. Not affiliated with Apple.'],
     ['Motion', 'https://motion.dev', 'Animation. MIT.'],
+    ['Inter', 'https://rsms.me/inter/', 'Typeface where Apple’s system font isn’t available. SIL Open Font License.'],
+    ['Liquid Glass React by Max Rovensky', 'https://github.com/rdev/liquid-glass-react', 'Reference for bending light at the edge of a panel. The lens here is our own code.'],
+    ['RareUI by Swapnil Kalambe', 'https://rareui.in', 'A different library with a similar name. It inspired the floating tab bar and the press-and-hold button, built from scratch here.'],
     ['Lucide', 'https://lucide.dev', 'Icons. ISC.'],
     ['React', 'https://react.dev', 'MIT.'], ['Tailwind CSS', 'https://tailwindcss.com', 'MIT.'], ['Vite', 'https://vite.dev', 'MIT.'],
   ] },

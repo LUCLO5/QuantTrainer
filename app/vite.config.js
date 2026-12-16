@@ -1,4 +1,4 @@
-import { readFileSync, writeFileSync } from 'node:fs';
+import { copyFileSync, readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
@@ -11,6 +11,7 @@ const rootPage = {
   closeBundle() {
     const html = readFileSync(here('../docs/index.html'), 'utf8');
     writeFileSync(here('../index.html'), html.replaceAll('"./', '"./docs/'));
+    copyFileSync(here('../docs/og.png'), here('../og.png')); // link previews need one fixed address
   },
 };
 
@@ -19,5 +20,5 @@ export default {
   plugins: [react(), tailwindcss(), rootPage],
   resolve: { alias: { '@lib': here('../plugins/quanttrainer/lib'), '@': here('./src') } },
   server: { fs: { allow: ['..'] } },
-  build: { outDir: here('../docs'), emptyOutDir: true, license: { fileName: 'third-party-licenses.md' }, chunkSizeWarningLimit: 700 },
+  build: { outDir: here('../docs'), emptyOutDir: true, cssMinify: false, /* Tailwind already minifies. A second pass drops the standard backdrop-filter and kills the glass in Chrome. */ license: { fileName: 'third-party-licenses.md' }, chunkSizeWarningLimit: 700 },
 };

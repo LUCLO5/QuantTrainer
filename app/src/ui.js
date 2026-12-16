@@ -27,10 +27,26 @@ export const big = (text) => h('p', { class: 'big' }, text);
 export const facts = (pairs) => h('div', { class: 'facts' }, pairs.map(([k, v]) => h('div', {}, h('span', {}, k), h('b', {}, String(v)))));
 
 const PIPS = { 1: [5], 2: [1, 9], 3: [1, 5, 9], 4: [1, 3, 7, 9], 5: [1, 3, 5, 7, 9], 6: [1, 3, 4, 6, 7, 9] };
+const face = (n, cls = '') => h('div', { class: `die ${cls}` }, PIPS[n].map((c) => h('i', { style: `grid-area:${Math.ceil(c / 3)}/${((c - 1) % 3) + 1}` })));
+// Where each face sits on the cube, and the turn that brings it to the front.
+const TURN = { 1: [0, 0], 2: [0, -90], 3: [-90, 0], 4: [90, 0], 5: [0, 90], 6: [0, 180] };
+export function cube(n, cls = '') {
+  const [x, y] = TURN[n];
+  return h('div', { class: `cube ${cls}`, role: 'img', 'aria-label': `Die showing ${n}` },
+    h('div', { class: 'cube-in', style: `--x:${x}deg;--y:${y}deg` }, [1, 2, 3, 4, 5, 6].map((f) => face(f, `f${f}`))));
+}
 export function dieFace(n, cls = '') {
   if (!n) return h('div', { class: `die blank ${cls}`, role: 'img', 'aria-label': 'Not rolled yet' }, '?');
-  return h('div', { class: `die ${cls}`, role: 'img', 'aria-label': `Die showing ${n}` },
-    PIPS[n].map((c) => h('i', { style: `grid-area:${Math.ceil(c / 3)}/${((c - 1) % 3) + 1}` })));
+  if (!cls.includes('sm')) return cube(n, cls);
+  const el = face(n, cls); el.setAttribute('role', 'img'); el.setAttribute('aria-label', `Die showing ${n}`); return el;
+}
+
+const SUIT_NAME = { '♠': 'spades', '♣': 'clubs', '♥': 'hearts', '♦': 'diamonds' };
+export function playingCard(rank, suit, { isNew, small, deck } = {}) {
+  const cls = `card ${small ? 'sm' : ''} ${deck ? 'deck' : ''}`;
+  if (!rank) return h('div', { class: `${cls} back`, role: 'img', 'aria-label': 'Face-down card' });
+  const corner = (c) => h('span', { class: c }, h('b', {}, rank), h('em', {}, `${suit}\uFE0E`));
+  return h('div', { class: `${cls} ${isNew ? 'dealt' : ''} ${'♥♦'.includes(suit) ? 'red' : ''}`, role: 'img', 'aria-label': `${rank} of ${SUIT_NAME[suit]}` }, corner('tl'), h('span', { class: 'pip' }, `${suit}\uFE0E`), corner('br'));
 }
 
 export const num = (x, d = 2) => String(+x.toFixed(d)).replace('-', '−');

@@ -1,13 +1,10 @@
 import { rand, raceMove, coinMargin, coinMove, ballStates, weigh, eggDrops, penneyWin, penneyReply, fromLoss, clamp, shuffle, AKQ, akqMistake, SUITS, goalOdds, dealGoal } from '@lib/math.js';
-import { h, paint, btn, row, say, big, p, facts, num, pct, count } from '../ui.js';
+import { h, paint, btn, row, say, big, p, facts, playingCard, num, pct, count } from '../ui.js';
 
-const ink = 'fill="#fffef8" stroke="#17324d" stroke-width="2"';
-const gold = 'fill="#d9a93c" stroke="#17324d" stroke-width="2"';
 const list = (xs) => xs.length < 2 ? xs.join('') : `${xs.slice(0, -1).join(', ')} and ${xs.at(-1)}`;
 
 const race = {
   id: 'race-to-100',
-  icon: `<rect x="4" y="16" width="36" height="12" ${ink}/><rect x="5" y="17" width="22" height="10" fill="#17324d"/>`,
   score: { kind: 'win', label: 'You won', perfect: '100%' },
   play(stage, done) {
     let total = 0, log = '', slip = null;
@@ -23,7 +20,6 @@ const race = {
 
 const coins = {
   id: 'coins-in-a-line',
-  icon: `<circle cx="10" cy="22" r="7" ${gold}/><circle cx="22" cy="22" r="7" ${gold}/><circle cx="34" cy="22" r="7" ${gold}/>`,
   score: { kind: 'avg', label: 'Left behind', fmt: (x) => `${num(x, 1)}¢`, perfect: '0¢' },
   play(stage, done) {
     let line = Array.from({ length: 8 }, () => 1 + rand(50)), me = 0, them = 0, log = 'Take either end.', worst = null;
@@ -49,7 +45,6 @@ const coins = {
 
 const balls = {
   id: 'twelve-balls',
-  icon: `<path d="M22 8v28M8 14h28M14 36h16" stroke="currentColor" stroke-width="2.5" fill="none"/><circle cx="9" cy="23" r="6" ${ink}/><circle cx="35" cy="23" r="6" ${ink}/>`,
   score: { kind: 'win', label: 'Solved', perfect: '100%' },
   play(stage, done) {
     let states = ballStates(), place = Array(12).fill(''), n = 0, tilt = '', guess = null, naming = false; const log = [], sizes = [24];
@@ -88,7 +83,6 @@ const balls = {
 
 const eggs = {
   id: 'two-eggs',
-  icon: `<path d="M22 5c7 0 12 11 12 19a12 12 0 0 1-24 0C10 16 15 5 22 5z" ${ink}/><path d="M11 22l5 4 5-5 5 5 7-5" stroke="#17324d" stroke-width="2" fill="none"/>`,
   score: { kind: 'win', label: 'Done in 14', perfect: '14 drops' },
   play(stage, done) {
     let lo = 0, hi = 101, left = 2, n = 0, log = 'Tap a floor to drop the first egg.', slip = null;
@@ -114,7 +108,6 @@ const eggs = {
 const ALL = ['HHH', 'HHT', 'HTH', 'HTT', 'THH', 'THT', 'TTH', 'TTT'];
 const penney = {
   id: 'heads-tails-race',
-  icon: `<circle cx="16" cy="22" r="12" ${gold}/><circle cx="28" cy="22" r="12" fill="#c9d3d8" stroke="#17324d" stroke-width="2"/><text x="28" y="27" text-anchor="middle" font-size="14" font-weight="700" fill="#17324d">T</text>`,
   score: { kind: 'win', label: 'You won', perfect: 'Pick second', perfectLabel: 'Best plan' },
   play(stage, done) {
     let second = false, mine = '', theirs = '', me = 0, them = 0, seq = '', log = '';
@@ -137,7 +130,6 @@ const penney = {
 
 const doors = {
   id: 'three-doors',
-  icon: [4, 17, 30].map((x, i) => `<rect x="${x}" y="9" width="10" height="26" fill="${i === 1 ? '#d9a93c' : '#2d4f6e'}" stroke="#17324d" stroke-width="2"/>`).join(''),
   score: { kind: 'win', label: 'You won', perfect: '67%' },
   after: (rec) => { const e = rec.extra ?? {}; const line = (k, name) => e[k] ? `${name}: won ${e[`${k}Won`] ?? 0} of ${e[k]}.` : null; return [[line('switch', 'When you switch'), line('stay', 'When you stay')].filter(Boolean).join(' ')]; },
   play(stage, done) {
@@ -155,10 +147,9 @@ const doors = {
 };
 
 const NAMES = ['queen', 'king', 'ace'], FACES = ['Q', 'K', 'A'];
-const cardEl = (c, label) => h('div', {}, h('div', { class: `card ${c === null ? 'back' : 'new'}`, role: 'img', 'aria-label': c === null ? 'Face-down card' : NAMES[c] }, c === null ? '' : FACES[c]), h('p', { class: 'under' }, label));
+const cardEl = (c, label) => h('div', {}, playingCard(c === null ? null : FACES[c], '♠', { isNew: c !== null }), h('p', { class: 'under' }, label));
 const akq = {
   id: 'ace-king-queen',
-  icon: `<rect x="5" y="9" width="17" height="26" rx="3" ${ink}/><rect x="22" y="9" width="17" height="26" rx="3" ${ink}/><text x="13.5" y="27" text-anchor="middle" font-size="13" font-weight="700" fill="#17324d">A</text><text x="30.5" y="27" text-anchor="middle" font-size="13" font-weight="700" fill="#17324d">Q</text>`,
   score: { kind: 'avg', label: 'Avg result', fmt: (x) => `${x < 0 ? '−' : '+'}$${num(Math.abs(x), 1)}`, perfect: 'Even' },
   play(stage, done) {
     const HANDS = 10; let n = 0, net = 0, me, them, log = ''; const slips = []; const queens = [0, 0], kings = [0, 0];
@@ -198,10 +189,9 @@ const akq = {
   },
 };
 
-const SUIT = ['♠', '♣', '♥', '♦'];
+const SUIT = ['♠\uFE0E', '♣\uFE0E', '♥\uFE0E', '♦\uFE0E'];
 const goalSuit = {
   id: 'goal-suit',
-  icon: `<rect x="9" y="6" width="26" height="33" rx="4" ${ink}/><text x="22" y="30" text-anchor="middle" font-size="20" fill="#b8322a">♦</text>`,
   score: { kind: 'avg', label: 'Best picks', fmt: (x) => `${num(x, 1)} of 5`, perfect: '5 of 5' },
   play(stage, done) {
     const DEALS = 5; let n = 0, best = 0, hits = 0, sum = 0, last = ''; let deal;

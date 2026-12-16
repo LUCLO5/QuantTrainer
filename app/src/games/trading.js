@@ -1,10 +1,10 @@
 import { die, shuffle, quoteEV, bestQuote, trader, DICE, CARDS, diceFair, diceMoves, cardFair, cardMoves, cardName, kelly, fromLoss, betScore, rangeScore, clamp } from '@lib/math.js';
 import { drawFacts } from '@lib/questions.js';
-import { h, paint, btn, row, say, p, big, facts, dieFace, num, signed, money, pct } from '../ui.js';
+import { h, paint, btn, row, say, p, big, facts, dieFace, playingCard, num, signed, money, pct } from '../ui.js';
 
 // One market-making game, played on dice or on cards.
-const marketGame = ({ id, icon, rules, reveal, fairOf, movesOf, piece, what }) => ({
-  id, icon,
+const marketGame = ({ id, rules, reveal, fairOf, movesOf, piece, what }) => ({
+  id,
   score: { kind: 'avg', label: 'Avg profit', fmt: (x) => signed(x), perfect: `+${num(bestQuote(fairOf([]), movesOf([]), rules.urgency).ev * rules.count)}` },
   play(stage, done) {
     const items = reveal(), total = items.reduce((a, b) => a + b);
@@ -24,7 +24,7 @@ const marketGame = ({ id, icon, rules, reveal, fairOf, movesOf, piece, what }) =
     };
     const step = (name, get, set, ok) => h('div', { class: 'step', role: 'group', 'aria-label': name }, h('span', {}, name), h('b', { 'aria-live': 'polite' }, num(get())),
       row([-1, -0.5, 0.5, 1].map((d) => { const b = btn(`${d < 0 ? '−' : '+'}${Math.abs(d) === 1 ? '1' : '½'}`, () => { set(get() + d); draw(); }, { disabled: !ok(get() + d), k: name + d }); b.setAttribute('aria-label', `${d < 0 ? 'Lower' : 'Raise'} by ${Math.abs(d)}`); return b; })));
-    const draw = (over) => paint(stage, row(items.map((v, i) => piece(i < seen ? v : 0, i === seen - 1))), say(log),
+    const draw = (over) => paint(stage, row(items.map((v, i) => piece(i < seen ? v : 0, i === seen - 1, i))), say(log),
       facts([['Contracts', signed(pos, 0)], ['Cash', signed(cash)]]),
       over ? null : h('div', { class: 'quote' }, step('You buy at', () => bid, (v) => { bid = v; }, (v) => v >= 0 && v < ask), step('You sell at', () => ask, (v) => { ask = v; }, (v) => v <= 60 && v > bid)),
       over ? null : btn(`Quote round ${seen + 1} of ${rules.count}`, quote, { main: true, k: 'quote' }));
@@ -33,19 +33,16 @@ const marketGame = ({ id, icon, rules, reveal, fairOf, movesOf, piece, what }) =
 });
 const market = marketGame({
   id: 'make-a-market', rules: DICE, fairOf: diceFair, movesOf: diceMoves, reveal: () => Array.from({ length: DICE.count }, () => die()),
-  icon: `<rect x="4" y="10" width="16" height="24" rx="2" fill="#fffef8" stroke="#17324d" stroke-width="2"/><rect x="24" y="10" width="16" height="24" rx="2" fill="#17324d" stroke="#17324d" stroke-width="2"/><path d="M8 22h8M28 22h8" stroke="#b8322a" stroke-width="3"/>`,
   piece: (v, isNew) => dieFace(v, isNew ? 'sm new' : 'sm'), what: (v) => `The next die is a ${v}.`,
 });
 const cards = marketGame({
   id: 'card-market', rules: CARDS, fairOf: cardFair, movesOf: cardMoves, reveal: () => shuffle(Array.from({ length: 52 }, (_, i) => (i % 13) + 1)).slice(0, CARDS.count),
-  icon: `<rect x="5" y="9" width="17" height="26" rx="3" fill="#17324d" stroke="#17324d" stroke-width="2"/><rect x="18" y="9" width="17" height="26" rx="3" fill="#fffef8" stroke="#17324d" stroke-width="2"/><path d="M26.5 17v10M21.5 22h10" stroke="#b8322a" stroke-width="3"/>`,
-  piece: (v, isNew) => h('div', { class: `card sm ${v ? (isNew ? 'new' : '') : 'back'}`, role: 'img', 'aria-label': v ? `Card worth ${v}` : 'Face-down card' }, v ? cardName(v) : ''), what: (v) => `The next card is ${cardName(v)}${v > 10 || v === 1 ? `, worth ${v}` : ''}.`,
+  piece: (v, isNew, i) => playingCard(v ? cardName(v) : null, '♠♥♣♦'[i], { isNew, small: true }), what: (v) => `The next card is ${cardName(v)}${v > 10 || v === 1 ? `, worth ${v}` : ''}.`,
 });
 
 const P = 0.6, FLIPS = 25, K = kelly(P);
 const coinBet = {
   id: 'sixty-percent-coin',
-  icon: `<path d="M5 35L15 26l7 5L39 9" fill="none" stroke="currentColor" stroke-width="3"/><circle cx="39" cy="9" r="4" fill="#d9a93c" stroke="#17324d" stroke-width="2"/>`,
   score: { kind: 'avg', label: 'Average bet', fmt: (x) => pct(x), perfect: pct(K) },
   play(stage, done) {
     const bets = []; let cash = 100, ref = 100, n = 0, f = 0.1, sum = 0, high = 0, log = '', last = ''; const path = [100], refs = [100];
@@ -77,7 +74,6 @@ const coinBet = {
 const ROUND = 6;
 const estimate = {
   id: 'estimate-range',
-  icon: `<rect x="4" y="16" width="36" height="13" rx="2" fill="#d9a93c" stroke="#17324d" stroke-width="2"/><path d="M11 16v6M18 16v8M25 16v6M32 16v8" stroke="#17324d" stroke-width="2"/>`,
   score: { kind: 'avg', label: 'Avg hits', fmt: (x) => `${num(x, 1)} of 6`, perfect: 'About 5' , perfectLabel: 'Well judged' },
   play(stage, done) {
     const qs = drawFacts(ROUND); let i = 0, hits = 0, sum = 0; const read = (x) => Number(x.value.replace(/[,\s]/g, '')), f = (x) => x.toLocaleString('en-US');
