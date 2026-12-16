@@ -15,18 +15,20 @@ function Table() {
   return <div ref={ref} aria-hidden className="table-top" />;
 }
 
-export const Hero = ({ score, name, days, next }) => (
-  <section className="hero">
+// Full size for a first visit, then a short banner so the games are in reach.
+export const Hero = ({ t, days, next }) => (
+  <section className={t.tried ? 'hero compact' : 'hero'}>
     <Table />
     <div className="hero-copy">
       <h1 tabIndex={-1}>QuantTrainer</h1>
       <p>The classic quant interview games, scored on your decisions instead of your luck.</p>
     </div>
     <Glass radius={30} rim={30} bend={70} blur={7} className="glass-dark hero-panel">
-      <Ring value={score} label="Overall score" size={84} onDark />
+      <Ring value={t.score} label="Overall score" size={84} onDark />
       <div className="min-w-0 flex-1">
-        <p className="text-[19px] font-semibold tracking-tight">{name}</p>
+        <p className="text-[19px] font-semibold tracking-tight">{t.tried ? t.level : 'Ready when you are'}</p>
         <p className="flex items-center gap-1.5 text-[15px] text-white/80"><Flame aria-hidden className="size-4" />{days ? `${days}-day streak` : 'Play today to start a streak'}</p>
+        {t.tried > 0 && <p className="text-[15px] text-white/80">{t.tried} of {t.total} games tried</p>}
       </div>
       <Button as="a" href={`#${next.id}`} variant="white" size="lg" className="hero-cta">Play {next.title}<ArrowRight aria-hidden className="size-[18px]" /></Button>
     </Glass>

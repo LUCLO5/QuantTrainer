@@ -15,34 +15,40 @@ const number = (w) => { const x = Number(String(w ?? '').replace(/[$,%]/g, ''));
 
 const G = {};
 
+// Five hands to a round. `over` banks this hand's money and deals the next, or ends the round.
+const nextHand = (s, id, won, said, show) => {
+  s.total += won; s.hand++;
+  if (s.hand < M.HANDS) { Object.assign(s, { rolls: 0, face: 0, pot: 0 }); return `${said} ${show(s)}`; }
+  const worst = s.slips.sort((a, b) => b.cost - a.cost).slice(0, 2).map((x) => x.text);
+  return finish(s, M.fromLoss(s.lost, M.LOSS[id]), `${said} You average ${$(s.total / M.HANDS)} a hand. ${worst.join(' ') || 'Every choice was right.'}`);
+};
+const slip = (s, cost, text) => { if (cost > 1e-9) { s.lost += cost; s.slips.push({ cost, text }); } };
+
 G['three-rolls'] = {
-  start: () => ({ rolls: 0, face: 0, lost: 0, notes: [] }),
-  show: (s) => (s.rolls ? `You have a ${s.face}. Rolls left: ${3 - s.rolls}. Moves: keep, roll` : 'Three rolls available. Moves: roll'),
+  start: () => ({ hand: 0, total: 0, rolls: 0, face: 0, lost: 0, slips: [] }),
+  show: (s) => `Hand ${s.hand + 1} of ${M.HANDS}. ${s.rolls ? `You have a ${s.face}. Rolls left: ${3 - s.rolls}. Moves: keep, roll` : 'Three rolls available. Moves: roll'}`,
   move(s, [w]) {
     const go = oneOf(w, { keep: ['keep', 'stop', 'stay'], roll: ['roll', 'again', 'reroll'] }, 'Say keep or roll.');
     if (!s.rolls && go === 'keep') throw new Oops('Roll first.');
-    if (s.rolls) {
-      const next = M.rerollValue(3 - s.rolls), bad = go === 'keep' ? next - s.face : s.face - next;
-      if (bad > 1e-9) { s.lost += bad; s.notes.push(`With a ${s.face} and ${3 - s.rolls} left, rolling again was worth ${$(next)}, so you should ${go === 'keep' ? 'roll' : 'keep'}.`); }
-    }
+    if (s.rolls) { const next = M.rerollValue(3 - s.rolls); slip(s, go === 'keep' ? next - s.face : s.face - next, `With a ${s.face} and ${3 - s.rolls} left, rolling again was worth ${$(next)}, so you should ${go === 'keep' ? 'roll' : 'keep'}.`); }
     if (go === 'roll') { s.face = M.die(); s.rolls++; if (s.rolls < 3) return this.show(s); }
-    return finish(s, M.fromLoss(s.lost, 1.5), `You take ${$(s.face)}${s.rolls === 3 ? ' on the last roll' : ''}. ${s.notes.join(' ') || 'Every choice was right.'}`);
+    return nextHand(s, 'three-rolls', s.face, `You take ${$(s.face)}${go === 'roll' ? ' on the last roll' : ''}.`, this.show);
   },
 };
 
 G['roll-or-bank'] = {
-  start: () => ({ pot: 0, lost: 0, notes: [] }),
-  show: (s) => `Pot: ${$(s.pot)}. Moves: roll${s.pot ? ', bank' : ''}`,
+  start: () => ({ hand: 0, total: 0, pot: 0, lost: 0, slips: [] }),
+  show: (s) => `Hand ${s.hand + 1} of ${M.HANDS}. Pot: ${$(s.pot)}. Moves: roll${s.pot ? ', bank' : ''}`,
   move(s, [w]) {
     const go = oneOf(w, { roll: ['roll', 'again'], bank: ['bank', 'stop', 'keep'] }, 'Say roll or bank.');
     if (go === 'bank') {
       if (!s.pot) throw new Oops('There is nothing to bank yet. Roll first.');
-      if (s.pot < 15) { const v = M.bankValue(s.pot); s.lost += v - s.pot; s.notes.push(`Banking at ${$(s.pot)} was early. Playing on was worth ${$(v)}.`); }
-      return finish(s, M.fromLoss(s.lost, 3), `You bank ${$(s.pot)}. ${s.notes.join(' ') || 'Every choice was right.'}`);
+      const v = M.bankValue(s.pot); slip(s, v - s.pot, `Banking at ${$(s.pot)} was early. Playing on was worth ${$(v)}.`);
+      return nextHand(s, 'roll-or-bank', s.pot, `You bank ${$(s.pot)}.`, this.show);
     }
-    if (s.pot > 15) { const v = M.bankRoll(s.pot); s.lost += s.pot - v; s.notes.push(`Rolling with ${$(s.pot)} was too greedy. One more roll was worth ${$(v)}.`); }
+    if (s.pot > 15) { const v = M.bankRoll(s.pot); slip(s, s.pot - v, `Rolling with ${$(s.pot)} was too greedy. One more roll was worth ${$(v)}.`); }
     const d = M.die();
-    if (d === 6) return finish(s, M.fromLoss(s.lost, 3), `You roll a 6 and lose the ${$(s.pot)} pot. ${s.notes.join(' ') || 'Every choice was right. That was bad luck.'}`);
+    if (d === 6) return nextHand(s, 'roll-or-bank', 0, s.pot ? `You roll a 6 and lose the ${$(s.pot)} pot.` : 'You roll a 6 right away and get nothing.', this.show);
     s.pot += d;
     return `You roll a ${d}. ${this.show(s)}`;
   },

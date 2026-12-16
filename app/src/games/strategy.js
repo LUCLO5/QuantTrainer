@@ -1,4 +1,5 @@
 import { rand, raceMove, coinMargin, coinMove, ballStates, weigh, eggDrops, penneyWin, penneyReply, fromLoss, clamp, shuffle, AKQ, akqMistake, SUITS, goalOdds, dealGoal } from '@lib/math.js';
+import { buzz } from '../haptics.js';
 import { h, paint, btn, row, say, big, p, facts, playingCard, num, pct, count } from '../ui.js';
 
 const list = (xs) => xs.length < 2 ? xs.join('') : `${xs.slice(0, -1).join(', ')} and ${xs.at(-1)}`;
@@ -55,7 +56,7 @@ const balls = {
       states = out[result]; n++; sizes.push(states.length); tilt = result;
       log.push(`${on('left').map((i) => i + 1).join(', ')} against ${on('right').map((i) => i + 1).join(', ')}: ${result === 'even' ? 'balanced' : `${result} side drops`}`);
       if (n === 3) naming = true;
-      draw();
+      draw(); buzz('weigh');
     };
     const answer = (heavy) => {
       const win = states.length === 1 && states[0].ball === guess && states[0].heavy === heavy;
@@ -70,7 +71,7 @@ const balls = {
       const l = on('left').length, r = on('right').length, all = [...Array(12).keys()];
       paint(stage,
         naming ? null : h('div', { class: `scale tilt-${tilt}` }, h('div', { class: 'post' }), h('div', { class: 'beam' }), h('div', { class: 'pans' }, h('div', { class: 'pan' }, on('left').map(ball)), h('div', { class: 'pan' }, on('right').map(ball)))),
-        naming ? (over ? null : say('Which ball is it?')) : say(tilt ? (tilt === 'even' ? 'It balances.' : `The ${tilt} side drops.`) : 'Tap a ball to put it on the left. Tap again for the right, and again to take it off.'),
+        naming ? (over ? null : say('Which ball is it?')) : say(tilt ? (tilt === 'even' ? 'It balances.' : `The ${tilt} side drops.`) : 'Tap once for left, twice for right.'),
         over ? null : row(all.filter((i) => naming || !place[i]).map(ball)),
         log.length ? h('ol', { class: 'log' }, log.map((t) => h('li', {}, t))) : null,
         over ? null : naming ? row(btn('It’s heavy', () => answer(true), { disabled: guess === null }), btn('It’s light', () => answer(false), { disabled: guess === null }))
@@ -92,6 +93,7 @@ const eggs = {
       const after = n + Math.max(ifBreak, ifSafe);
       if (!slip && before <= 14 && after > 14) slip = after === Infinity ? `The mistake was floor ${k}: with one egg left you can’t skip any floors.` : `You lost the 14-drop guarantee at floor ${k}. From there the worst case is ${after}.`;
       if (breaks) { hi = k; left--; } else lo = k;
+      buzz(breaks ? 'crack' : 'safe');
       log = `Floor ${k}: ${breaks ? 'it breaks.' : 'it survives.'}`;
       const unknown = hi - lo - 1;
       if (!unknown) { draw(true); return done({ score: clamp(100 - 5 * Math.max(0, n - 14)), value: +(n <= 14), good: n <= 14, headline: `${lo ? `Floor ${lo} is the highest safe floor` : 'No floor is safe'}. ${count(n, 'drop')}`, notes: [n <= 14 ? 'Nobody can guarantee fewer than 14.' : slip] }); }
@@ -134,8 +136,8 @@ const doors = {
   after: (rec) => { const e = rec.extra ?? {}; const line = (k, name) => e[k] ? `${name}: won ${e[`${k}Won`] ?? 0} of ${e[k]}.` : null; return [[line('switch', 'When you switch'), line('stay', 'When you stay')].filter(Boolean).join(' ')]; },
   play(stage, done) {
     const prize = rand(3); let pick = null, shown = null, over = false;
-    const choose = (i) => { pick = i; const free = [0, 1, 2].filter((d) => d !== i && d !== prize); shown = free[rand(free.length)]; draw(); };
-    const end = (sw) => { if (sw) pick = 3 - pick - shown; over = true; const win = pick === prize; draw(); const k = sw ? 'switch' : 'stay';
+    const choose = (i) => { pick = i; const free = [0, 1, 2].filter((d) => d !== i && d !== prize); shown = free[rand(free.length)]; draw(); buzz('door'); };
+    const end = (sw) => { if (sw) pick = 3 - pick - shown; over = true; const win = pick === prize; draw(); buzz(win ? 'good' : 'door'); const k = sw ? 'switch' : 'stay';
       done({ score: sw ? 100 : 50, value: +win, good: win, headline: win ? `You ${sw ? 'switched' : 'stayed'} and won` : `You ${sw ? 'switched' : 'stayed'} and lost`, extra: { [k]: 1, [`${k}Won`]: +win } }); };
     const draw = () => paint(stage, h('div', { class: 'doors' }, [0, 1, 2].map((i) => {
       const open = over || i === shown;
@@ -147,13 +149,13 @@ const doors = {
 };
 
 const NAMES = ['queen', 'king', 'ace'], FACES = ['Q', 'K', 'A'];
-const cardEl = (c, label) => h('div', {}, playingCard(c === null ? null : FACES[c], '♠', { isNew: c !== null }), h('p', { class: 'under' }, label));
+const cardEl = (c, label, isNew) => h('div', {}, playingCard(c === null ? null : FACES[c], '♠', { isNew: c !== null && isNew }), h('p', { class: 'under' }, label));
 const akq = {
   id: 'ace-king-queen',
   score: { kind: 'avg', label: 'Avg result', fmt: (x) => `${x < 0 ? '−' : '+'}$${num(Math.abs(x), 1)}`, perfect: 'Even' },
   play(stage, done) {
     const HANDS = 10; let n = 0, net = 0, me, them, log = ''; const slips = []; const queens = [0, 0], kings = [0, 0];
-    const settle = (win, size, text) => { net += win ? size : -size; log = `${text} You ${win ? 'win' : 'lose'} $${size}.`; n++; show(true); };
+    const settle = (win, size, text, fresh) => { net += win ? size : -size; log = `${text} You ${win ? 'win' : 'lose'} $${size}.`; n++; show(true, fresh); };
     const act = (go) => {
       const first = n % 2 === 0, bad = akqMistake(me, first ? 'first' : 'second', go); if (bad) slips.push(bad);
       if (first) {
@@ -165,19 +167,19 @@ const akq = {
       if (me === 1) { kings[1]++; kings[0] += go; }
       return go ? settle(me > them, 2, `They show the ${NAMES[them]}.`) : settle(false, 1, 'You fold.');
     };
-    const show = (over) => {
+    const show = (over, fresh) => {
       const first = (over ? n - 1 : n) % 2 === 0;
       paint(stage, facts([['Hand', `${over ? n : n + 1} of ${HANDS}`], ['You’re up', `${net < 0 ? '−' : ''}$${Math.abs(net)}`]]),
-        h('div', { class: 'row' }, cardEl(me, 'You'), cardEl(over && !/They fold|You fold/.test(log) ? them : null, 'Opponent')), say(log),
+        h('div', { class: 'row' }, cardEl(me, 'You', fresh), cardEl(over && !/They fold|You fold/.test(log) ? them : null, 'Opponent', true)), say(log),
         over ? btn(n === HANDS ? 'See your score' : 'Next hand', n === HANDS ? end : deal, { main: true, k: 'next' })
           : first ? row(btn('Check', () => act(false)), btn('Bet $1', () => act(true), { main: true })) : row(btn('Fold', () => act(false)), btn('Call $1', () => act(true), { main: true })));
     };
     const deal = () => {
       [me, them] = shuffle([0, 1, 2]);
-      if (n % 2 === 0) { log = 'You act first.'; return show(false); }
+      if (n % 2 === 0) { log = 'You act first.'; return show(false, true); }
       const bets = them === 2 || (them === 0 && Math.random() < AKQ.bluff);
-      if (bets) { log = 'They bet $1.'; return show(false); }
-      settle(me > them, 1, `They check and show the ${NAMES[them]}.`);
+      if (bets) { log = 'They bet $1.'; return show(false, true); }
+      settle(me > them, 1, `They check and show the ${NAMES[them]}.`, true);
     };
     const end = () => {
       const uniq = [...new Set(slips)];

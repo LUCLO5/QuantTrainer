@@ -1,9 +1,10 @@
 // Progress is kept in this browser only. Storage can be blocked, so fall back to this visit.
 import { useSyncExternalStore } from 'react';
+import { track } from '@lib/math.js';
 import { games } from './games/index.js';
 
 const KEY = 'quanttrainer';
-const empty = { games: {}, days: [], recent: [] };
+const empty = { games: {}, answers: {}, days: [], recent: [] };
 const load = () => {
   try {
     const saved = JSON.parse(localStorage.getItem(KEY));
@@ -23,16 +24,17 @@ export const recordOf = (s, id) => s.games[id] ?? { plays: 0, total: 0, best: nu
 export function addRound(id, { value, score, extra }) {
   const old = recordOf(state, id), rec = { ...old, plays: old.plays + 1, total: old.total + value, best: old.best == null ? value : Math.max(old.best, value), scores: [...old.scores, score].slice(-20), extra: { ...old.extra } };
   for (const [k, v] of Object.entries(extra ?? {})) rec.extra[k] = (rec.extra[k] ?? 0) + v;
-  save({ games: { ...state.games, [id]: rec }, days: [...new Set([...state.days, day()])].slice(-400), recent: [{ id, score, t: Date.now() }, ...state.recent].slice(0, 30) });
+  save({ ...state, games: { ...state.games, [id]: rec }, days: [...new Set([...state.days, day()])].slice(-400), recent: [{ id, score, t: Date.now() }, ...state.recent].slice(0, 30) });
   return rec;
 }
+// Opening questions: once right, a game stops asking outside mock interviews.
+export const addAnswer = (id, right) => save({ ...state, answers: { ...state.answers, [id]: right || !!state.answers[id] } });
 export const clearAll = () => { try { localStorage.removeItem('edge'); } catch { /* nothing there */ } save(empty); };
 
-// A game's score is the average of your last five rounds. A track's score averages all its
-// games, so ones you haven't tried count as zero.
+// A game's score is the average of your last five rounds.
 export const gameScore = (s, id) => { const x = recordOf(s, id).scores.slice(-5); return x.length ? Math.round(x.reduce((a, b) => a + b, 0) / x.length) : null; };
-export const trackScore = (s, ids = games.map((g) => g.id)) => Math.round(ids.reduce((t, id) => t + (gameScore(s, id) ?? 0), 0) / ids.length);
-export const level = (x) => (x >= 85 ? 'Interview ready' : x >= 65 ? 'Strong' : x >= 40 ? 'Improving' : x > 0 ? 'Building' : 'Not started');
+export const trackOf = (s, ids = games.map((g) => g.id)) => track(ids.map((id) => gameScore(s, id)));
+export const level = (x) => track([x]).level;
 export function streak(s) {
   const has = new Set(s.days), d = new Date(); let n = 0;
   if (!has.has(day(d))) d.setDate(d.getDate() - 1); // today still counts as open

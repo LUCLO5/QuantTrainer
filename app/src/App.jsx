@@ -2,11 +2,13 @@ import { useEffect, useRef, useState } from 'react';
 import { motion, MotionConfig } from 'motion/react';
 import { Dialog } from 'radix-ui';
 import { Building2, ChartNoAxesColumn, Check, ChevronLeft, Copy, ExternalLink, Info, Menu, Play, Settings2, X } from 'lucide-react';
-import { groups } from '@lib/games.js';
+import { groups, openers } from '@lib/games.js';
+import { gradeOpener, OPENER_POINTS } from '@lib/questions.js';
 import { firms, credits, DISCLAIMER } from '@lib/firms.js';
 import { games, byId } from './games/index.js';
-import { addRound, clearAll, gameScore, level, recordOf, streak, trackScore, useProgress } from './store.js';
+import { addAnswer, addRound, clearAll, gameScore, level, recordOf, streak, trackOf, useProgress } from './store.js';
 import { setPref, still, usePrefs } from './prefs.js';
+import { buzz } from './haptics.js';
 import { Bar, Button, Count, Fold, HoldButton, List, Modal, ModalClose, Ring, Score, Section, Segmented, Tile, Tiles, Toggle, cn } from './components/ui.jsx';
 import { Glass } from './components/glass.jsx';
 import { Hero } from './components/Hero.jsx';
@@ -16,11 +18,14 @@ import { GameSearch } from './components/rare-ui/game-search.jsx';
 
 const SITE = 'https://lucianlonsdale.xyz', REPO = 'https://github.com/LUCLO5/QuantTrainer';
 const TABS = [['practice', 'Practice', Play], ['firms', 'Firms', Building2], ['progress', 'Progress', ChartNoAxesColumn], ['settings', 'Settings', Settings2]];
-// Everything in the app, in sidebar order.
-const MENU = [
+// Everything in the app, in sidebar order. Groups fold, and the one you're in is always open at first.
+const MENU_GROUPS = [
+  ...Object.entries(groups).map(([k, name]) => ({ name, items: games.filter((g) => g.group === k).map((g) => ({ label: g.title, href: `#${g.id}` })) })),
+  { name: 'Firms', items: [{ label: 'All firms', href: '#firms' }, ...firms.map((f) => ({ label: f.name, href: `#firm-${f.id}` }))] },
+];
+const menuFor = (open, toggle) => [
   { label: 'Practice', href: '#practice' }, { label: 'Progress', href: '#progress' }, { label: 'Settings', href: '#settings' },
-  ...Object.entries(groups).flatMap(([k, name]) => [{ label: name, heading: true }, ...games.filter((g) => g.group === k).map((g) => ({ label: g.title, href: `#${g.id}` }))]),
-  { label: 'Firms', heading: true }, { label: 'All firms', href: '#firms' }, ...firms.map((f) => ({ label: f.name, href: `#firm-${f.id}` })),
+  ...MENU_GROUPS.flatMap(({ name, items }) => [{ label: name, heading: true, open: open.has(name), onToggle: () => toggle(name) }, ...(open.has(name) ? items : [])]),
 ];
 // Other names people know these by.
 const ALSO = {
@@ -50,8 +55,9 @@ const Out = ({ name, url, className }) => <a href={url} target="_blank" rel="nor
 
 const HowScoring = ({ trigger }) => (
   <Modal title="How scoring works" trigger={trigger}>
-    <p>Each round is graded from 0 to 100 on your decisions, not your luck. Roll a six after the right choice and you still score 100.</p>
-    <p>A game’s score is the average of your last five rounds. Your overall and firm scores average every game in the track, so games you haven’t tried count as zero.</p>
+    <p>Each round is graded from 0 to 100 on your decisions, not your luck. Lose to bad luck after the right choice and you still score 100.</p>
+    <p>A game’s score is the average of your last five rounds. Your overall and firm scores average the games you’ve played, and you need to try half of them before you get a level.</p>
+    <p>The opening question is marked right, close or off. It counts only in mock interviews, where it’s a quarter of each round.</p>
     <p>40 is improving, 65 is strong and 85 is interview ready. Those cutoffs are ours, not any firm’s.</p>
   </Modal>
 );
@@ -74,11 +80,11 @@ function Plugin() {
 }
 
 function Practice({ s }) {
-  const score = trackScore(s);
+  const t = trackOf(s);
   const next = [...games].sort((a, b) => (gameScore(s, a.id) ?? 50) - (gameScore(s, b.id) ?? 50))[0];
   return (
     <>
-      <Hero score={score} name={score ? level(score) : 'Ready when you are'} days={streak(s)} next={next} />
+      <Hero t={t} days={streak(s)} next={next} />
       {Object.entries(groups).map(([key, name]) => { const list = games.filter((g) => g.group === key); return <Section key={key} title={name}><Tiles cols={list.length === 3 ? 'lg:grid-cols-3' : undefined}>{list.map((g) => <GameTile key={g.id} g={g} s={s} />)}</Tiles></Section>; })}
       <Plugin />
     </>
@@ -89,18 +95,18 @@ const Firms = ({ s }) => (
   <>
     <Title>Firms</Title>
     <Lede>Games matched to what each firm has published or candidates have reported, with a mock interview for each.</Lede>
-    <div className="mt-8"><Tiles>{firms.map((f) => <Tile key={f.id} href={`#firm-${f.id}`} icon={<FirmMark f={f} />} title={f.name} sub={`${f.games.length} games, ${f.mock.length}-round mock`} end={<Score value={trackScore(s, f.games) || null} />} />)}</Tiles></div>
+    <div className="mt-8"><Tiles>{firms.map((f) => <Tile key={f.id} href={`#firm-${f.id}`} icon={<FirmMark f={f} />} title={f.name} sub={`${f.games.length} games, ${f.mock.length}-round mock`} end={<Score value={trackOf(s, f.games).tried ? trackOf(s, f.games).score : null} />} />)}</Tiles></div>
     <p className="mt-8 max-w-[80ch] px-1 text-[15px] text-muted-foreground">{DISCLAIMER}</p>
   </>
 );
 
 function Firm({ f, s, startMock }) {
-  const x = trackScore(s, f.games);
+  const t = trackOf(s, f.games);
   return (
     <div className="firm-grid">
       <header><Back to="firms">Firms</Back><div className="mt-2 flex items-center gap-4"><FirmMark f={f} big /><Title>{f.name}</Title></div></header>
       <aside className="panel p-6">
-        <div className="flex items-center gap-5"><Ring value={x} label={`${f.name} score`} size={96} /><div><p className="text-[19px] font-semibold tracking-tight">{level(x)}</p><p className="text-[15px] text-muted-foreground">Average of {f.games.length} games</p></div></div>
+        <div className="flex items-center gap-5"><Ring value={t.score} label={`${f.name} score`} size={96} /><div><p className="text-[19px] font-semibold tracking-tight">{t.level}</p><p className="text-[15px] text-muted-foreground">{t.tried} of {t.total} games tried</p></div></div>
         <Button size="lg" className="mt-6 w-full" onClick={() => startMock(f)}>Start mock interview</Button>
         <p className="mt-3 text-center text-[15px] text-muted-foreground">{f.mock.length} rounds back to back, one try each</p>
       </aside>
@@ -122,17 +128,64 @@ function Firm({ f, s, startMock }) {
 
 const yours = (g, r) => (!r.plays ? '–' : g.score.kind === 'win' ? `${Math.round((100 * r.total) / r.plays)}%` : g.score.fmt(g.score.kind === 'best' ? r.best : r.total / r.plays));
 
+const GRADE = { right: ['Right', 'text-good'], close: ['Close', 'text-warn'], off: ['Not quite', 'text-bad'], skip: ['Skipped', 'text-muted-foreground'] };
+
+// The interview question itself, answered before the game starts. It's graded after the round.
+function Opener({ o, onDone }) {
+  const [text, setText] = useState(''), [bad, setBad] = useState(false);
+  const lock = (x) => { const grade = gradeOpener(o, x); if (grade) onDone({ grade, text: x }); else setBad(true); };
+  return (
+    <div className="stage opener">
+      <p className="text-[15px] text-muted-foreground">Answer first, then play</p>
+      <h2 id="opener-q" className="max-w-[26ch] text-[24px] font-semibold leading-tight tracking-[-.025em] sm:text-[28px]">{o.q}</h2>
+      {o.options ? <div className="grid w-full max-w-[26rem] gap-2">{o.options.map((x) => <button key={x} type="button" className="btn" onClick={() => lock(x)}>{x}</button>)}</div> : (
+        <form className="row" onSubmit={(e) => { e.preventDefault(); lock(text); }}>
+          <input type="text" id="opener" aria-labelledby="opener-q" aria-describedby="opener-hint" autoComplete="off" spellCheck="false" enterKeyHint="go" value={text} onChange={(e) => { setText(e.target.value); setBad(false); }} />
+          <button type="submit" className="btn main">Lock in answer</button>
+        </form>
+      )}
+      <p id="opener-hint" aria-live="polite" className={bad ? 'no' : 'sr-only'}>{bad ? `Type a number, like ${o.pct ? '25% or 1/4' : '4.50 or 9/2'}.` : 'A fraction, percent or decimal all work.'}</p>
+      <button type="button" className="min-h-11 cursor-pointer px-3 text-link underline-offset-4 hover:underline" onClick={() => onDone({ grade: 'skip' })}>Skip and play</button>
+    </div>
+  );
+}
+
+// The rules: full length until play starts, then two lines on phones with a way to reopen them.
+function Rules({ text, open, setOpen }) {
+  return (
+    <div className="rules mt-3 max-w-[62ch] sm:mt-4">
+      <p id="rules" data-open={open} className="leading-relaxed">{text}</p>
+      <button type="button" aria-expanded={open} aria-controls="rules" onClick={() => setOpen(!open)} className="-ml-1 min-h-11 cursor-pointer px-1 font-medium text-link">{open ? 'Show less' : 'Read the full rules'}</button>
+    </div>
+  );
+}
+
 function Game({ g, s, mock, onMock }) {
-  const stage = useRef(null), result = useRef(null), [round, setRound] = useState(0), [out, setOut] = useState(null);
+  const o = openers[g.id], stage = useRef(null), result = useRef(null);
+  const [asking, setAsking] = useState(() => !!o && (!!mock || !s.answers[g.id])), [reply, setReply] = useState(null);
+  const [round, setRound] = useState(0), [out, setOut] = useState(null), [rules, setRules] = useState(() => asking || !recordOf(s, g.id).plays);
   useEffect(() => {
+    if (asking) return undefined;
     setOut(null);
     let live = true; // a timed game can end just as you leave it
-    const stop = g.play(stage.current, (r) => { if (!live) return; const rec = addRound(g.id, r); setOut({ ...r, notes: [...(r.notes ?? []), ...(g.after?.(rec) ?? [])] }); });
+    const stop = g.play(stage.current, (x) => {
+      if (!live) return;
+      const rec = addRound(g.id, x), answer = round === 0 ? reply : null;
+      if (answer && answer.grade !== 'skip') addAnswer(g.id, answer.grade === 'right');
+      setTimeout(() => buzz(x.score >= 85 ? 'good' : 'done'), 650); // once the last move has landed
+      setOut({ ...x, answer, notes: [...(x.notes ?? []), ...(g.after?.(rec) ?? [])] });
+    });
     return () => { live = false; stop?.(); };
-  }, [g, round]);
-  useEffect(() => { if (out) result.current?.scrollIntoView({ block: 'nearest', behavior: still() ? 'auto' : 'smooth' }); }, [out]);
-  const again = () => { setRound((n) => n + 1); requestAnimationFrame(() => { stage.current?.scrollIntoView({ block: 'nearest' }); stage.current?.querySelector('button:not(:disabled), input')?.focus({ preventScroll: true }); }); };
+  }, [g, round, asking]); // eslint-disable-line
+  const smooth = () => (still() ? 'auto' : 'smooth');
+  useEffect(() => { if (out) result.current?.scrollIntoView({ block: 'nearest', behavior: smooth() }); }, [out]);
+  const focusStage = () => requestAnimationFrame(() => { stage.current?.scrollIntoView({ block: 'nearest' }); stage.current?.querySelector('button:not(:disabled), input')?.focus({ preventScroll: true }); });
+  const begin = (x) => { setReply(x); setAsking(false); setRules(false); scrollTo({ top: 0, behavior: smooth() }); focusStage(); };
+  const again = () => { setRules(false); setRound((n) => n + 1); focusStage(); };
   const rec = recordOf(s, g.id), used = firms.filter((f) => f.games.includes(g.id)), last = mock && mock.i === mock.ids.length - 1;
+  const sealed = asking || (reply && reply.grade !== 'skip' && !out && round === 0); // don't show the answer beside the question
+  // In a mock, the opening answer is a quarter of the round.
+  const mark = out && (mock && o ? Math.round(0.75 * out.score + 0.25 * OPENER_POINTS[out.answer.grade]) : out.score);
   return (
     <div className="game-grid" data-group={g.group}>
       <header className="side">
@@ -144,18 +197,19 @@ function Game({ g, s, mock, onMock }) {
               <p>Finished rounds stay in your scores, but you won’t get an interview result.</p>
             </Modal>
           </div>
-        ) : <Back to="practice">Practice</Back>}
-        <div className="mt-2 flex items-center gap-4"><GameIcon g={g} big /><h1 tabIndex={-1} className="text-[30px] font-bold leading-[1.1] tracking-[-.035em]">{g.title}</h1></div>
-        <p className="mt-4 max-w-[62ch] leading-relaxed">{g.ask}</p>
+        ) : <div className="back-row"><Back to="practice">Practice</Back></div>}
+        <div className="title-row flex items-center gap-4"><GameIcon g={g} big /><h1 tabIndex={-1} className="text-[26px] font-bold leading-[1.1] tracking-[-.035em] sm:text-[30px]">{g.title}</h1></div>
+        <Rules text={g.ask} open={rules} setOpen={setRules} />
       </header>
       <div className="play">
-        <div ref={stage} className="stage" />
+        {asking ? <Opener o={o} onDone={begin} /> : <div ref={stage} className="stage" />}
         <div ref={result} aria-live="polite" className="scroll-mb-4">
           {out && (
             <motion.section initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ type: 'spring', bounce: 0.15, duration: 0.5 }} className="panel mt-4 p-5 sm:p-7">
-              <div className="flex items-center gap-5"><Ring value={out.score} size={92} label="Round score" /><h2 className="text-[24px] font-semibold leading-tight tracking-[-.025em]">{out.headline}</h2></div>
+              <div className="flex items-center gap-5"><Ring value={mark} size={92} label="Round score" /><h2 className="text-[24px] font-semibold leading-tight tracking-[-.025em]">{out.headline}</h2></div>
+              {out.answer && <div className="mt-5 max-w-[64ch] rounded-2xl bg-raised p-4"><p className="font-semibold"><span className={GRADE[out.answer.grade][1]}>{GRADE[out.answer.grade][0]}</span>{out.answer.text && `: you answered ${out.answer.text}`}</p><p className="mt-0.5">{o.say}</p></div>}
               <div className="mt-5 max-w-[64ch] space-y-2.5">{out.notes.map((t) => <p key={t}>{t}</p>)}</div>
-              {mock ? <Button className="mt-6" onClick={() => onMock(out.score)}>{last ? 'See your result' : `Next: ${byId[mock.ids[mock.i + 1]].title}`}</Button>
+              {mock ? <Button className="mt-6" onClick={() => onMock(mark)}>{last ? 'See your result' : `Next: ${byId[mock.ids[mock.i + 1]].title}`}</Button>
                 : <div className="mt-6 flex flex-wrap gap-2.5"><Button onClick={again}>Play again</Button><HowScoring trigger={<Button variant="secondary">How scoring works</Button>} /></div>}
             </motion.section>
           )}
@@ -164,9 +218,9 @@ function Game({ g, s, mock, onMock }) {
       {!mock && (
         <div className="side space-y-4">
           <dl className="panel grid grid-cols-3 py-4 text-center">
-            {[['Rounds', <Count key="n" value={rec.plays} />], [g.score.label, yours(g, rec)], [g.score.perfectLabel ?? 'Perfect play', g.score.perfect]].map(([k, v]) => <div key={k} className="border-l border-border px-2 first:border-0"><dt className="text-[14px] text-muted-foreground">{k}</dt><dd className="text-[18px] font-semibold tabular-nums tracking-tight">{v}</dd></div>)}
+            {[['Rounds', <Count key="n" value={rec.plays} />], [g.score.label, yours(g, rec)], [g.score.perfectLabel ?? 'Perfect play', sealed ? 'Hidden' : g.score.perfect]].map(([k, v]) => <div key={k} className="border-l border-border px-2 first:border-0"><dt className="text-[14px] text-muted-foreground">{k}</dt><dd className="text-[18px] font-semibold tabular-nums tracking-tight">{v}</dd></div>)}
           </dl>
-          <Fold title="Show the answer">{g.answer.map((t) => <p key={t}>{t}</p>)}</Fold>
+          {!asking && <Fold title="Show the answer">{g.answer.map((t) => <p key={t}>{t}</p>)}</Fold>}
           {used.length > 0 && <div className="px-1 pt-2"><h2 className="mb-2.5 text-[15px] text-muted-foreground">Used on these tracks</h2><div className="flex flex-wrap gap-2">{used.map((f) => <Button key={f.id} as="a" href={`#firm-${f.id}`} variant="secondary" className="px-4 text-[15px]">{f.name}</Button>)}</div></div>}
         </div>
       )}
@@ -197,15 +251,16 @@ function History({ rounds }) {
 }
 
 function ProgressPage({ s }) {
-  const score = trackScore(s), rounds = Object.values(s.games).reduce((t, r) => t + r.plays, 0), recent = s.recent.filter((r) => byId[r.id]);
+  const t = trackOf(s), rounds = Object.values(s.games).reduce((t, r) => t + r.plays, 0), recent = s.recent.filter((r) => byId[r.id]);
   return (
     <>
       <Title>Progress</Title>
       <div className="mt-8 grid grid-cols-1 gap-4 lg:grid-cols-2">
-        <div className="panel flex flex-wrap items-center gap-5 p-5 sm:gap-6 sm:p-8"><Ring value={score} label="Overall score" size={116} />
-          <div className="min-w-0"><p className="text-[26px] font-semibold leading-tight tracking-[-.03em]">{level(score)}</p><p className="mt-1 text-muted-foreground">{rounds} {rounds === 1 ? 'round' : 'rounds'}<br />{streak(s)}-day streak</p>
+        <div className="panel flex flex-wrap items-center gap-5 p-5 sm:gap-6 sm:p-8"><Ring value={t.score} label="Overall score" size={116} />
+          <div className="min-w-0"><p className="text-[26px] font-semibold leading-tight tracking-[-.03em]">{t.level}</p><p className="mt-1 text-muted-foreground">{t.tried} of {t.total} games tried<br />{rounds} {rounds === 1 ? 'round' : 'rounds'}<br />{streak(s)}-day streak</p>
             <HowScoring trigger={<Button variant="link" size="link" className="text-[15px]"><Info aria-hidden className="size-4" />How scoring works</Button>} /></div></div>
-        <div className="panel space-y-4 p-6 sm:p-8">{Object.entries(groups).map(([k, name]) => { const x = trackScore(s, games.filter((g) => g.group === k).map((g) => g.id)); return <div key={k}><div className="mb-1.5 flex justify-between text-[15px]"><span>{name}</span><span className="font-semibold tabular-nums">{x}</span></div><Bar value={x} label={name} /></div>; })}</div>
+        <div className="panel space-y-4 p-6 sm:p-8">{Object.entries(groups).map(([k, name]) => { const x = trackOf(s, games.filter((g) => g.group === k).map((g) => g.id)); return <div key={k}><div className="mb-1.5 flex justify-between text-[15px]"><span>{name} <span className="text-muted-foreground">({x.tried} of {x.total})</span></span><span className="font-semibold tabular-nums">{x.tried ? x.score : '–'}</span></div><Bar value={x.score} label={name} /></div>; })}
+          <p className="border-t border-border pt-4 text-[15px]">Opening questions right: <b className="font-semibold">{Object.keys(openers).filter((id) => s.answers[id]).length} of {Object.keys(openers).length}</b></p></div>
       </div>
       {recent.length ? <>
         <Section title="Recent scores"><div className="panel p-6"><History rounds={recent} /></div></Section>
@@ -225,6 +280,7 @@ function SettingsPage({ s }) {
         <div className="panel mt-4 divide-y divide-border px-5">
           <Toggle title="Liquid Glass" sub="Turn off for solid panels that are easier to read." checked={p.glass} onChange={(v) => setPref('glass', v)} />
           <Toggle title="Animations" sub="Dice rolls, card deals and moving numbers." checked={p.motion} onChange={(v) => setPref('motion', v)} />
+          <Toggle title="Haptics" sub="Feel dice, cards and buttons on Android. On iPhone, game buttons tick when you tap them." checked={p.haptics} onChange={(v) => setPref('haptics', v)} />
         </div>
       </Section>
       <Section title="Scores">
@@ -261,7 +317,13 @@ const Nav = ({ tab }) => (
   </Glass>
 );
 
-const SideMenu = ({ hash, onPick }) => <BounceSidebar items={MENU} value={MENU.findIndex((x) => x.href === `#${hash || 'practice'}`)} onChange={onPick} dotColor="var(--link)" aria-label="All pages" />;
+function SideMenu({ hash, onPick }) {
+  const href = `#${hash || 'practice'}`, home = MENU_GROUPS.find((x) => x.items.some((i) => i.href === href))?.name;
+  const [open, setOpen] = useState(() => new Set(home ? [home] : []));
+  useEffect(() => { if (home) setOpen((o) => (o.has(home) ? o : new Set([...o, home]))); }, [home]);
+  const items = menuFor(open, (name) => setOpen((o) => { const n = new Set(o); if (!n.delete(name)) n.add(name); return n; }));
+  return <BounceSidebar items={items} value={items.findIndex((x) => x.href === href)} onChange={onPick} dotColor="var(--link)" aria-label="All pages" />;
+}
 
 const Sidebar = ({ hash }) => (
   <Glass as="nav" radius={28} rim={14} bend={26} blur={18} aria-label="Sidebar" className="sidebar">
@@ -270,7 +332,7 @@ const Sidebar = ({ hash }) => (
   </Glass>
 );
 
-// The same sidebar, in a drawer on phones and tablets.
+// The same sidebar, in a drawer on tablets. Phones have the tab bar and search instead.
 function Drawer({ hash }) {
   const [open, setOpen] = useState(false);
   return (
@@ -319,7 +381,7 @@ export default function App() {
         <Nav tab={tab} />
         <main ref={main} className="page" style={game ? { paddingBottom: '3rem' } : undefined}>
           <div className="page-in">
-          {!mock && <div className="topbar"><Drawer hash={hash} /><GameSearch search={search} className="min-w-0 flex-1" /></div>}
+          {!mock && <div className="topbar" data-game={!!game}><Drawer hash={hash} /><GameSearch search={search} className="min-w-0 flex-1" /></div>}
           {game ? <Game key={view} g={game} s={s} mock={playing ? mock : null} onMock={onMock} /> : mock ? <MockResult m={mock} onMock={onMock} /> : firm ? <Firm f={firm} s={s} startMock={startMock} /> : pages[hash] ?? <Practice s={s} />}
           {!game && <Footer />}
           </div>

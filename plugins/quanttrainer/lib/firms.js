@@ -83,6 +83,7 @@ export const credits = [
     ['Radix Primitives', 'https://www.radix-ui.com', 'Accessible accordion, dialog, progress bar, switch and segmented control. MIT.'],
     ['Rare UI by Swami Malode', 'https://rareui.com', 'Animated Counter for scores, Bounce Sidebar for the menu, and Web Search, adapted into the game search. MIT with the Commons Clause and an attribution requirement.'],
     ['Apple Human Interface Guidelines', 'https://developer.apple.com/design/human-interface-guidelines', 'The principles behind the layout, type and Liquid Glass layers. Not affiliated with Apple.'],
+    ['ios-haptics by tijn', 'https://github.com/tijnjh/ios-haptics', 'The tap you feel on iPhone buttons. MIT.'],
     ['Motion', 'https://motion.dev', 'Animation. MIT.'],
     ['Inter', 'https://rsms.me/inter/', 'Typeface where Apple’s system font isn’t available. SIL Open Font License.'],
     ['Liquid Glass React by Max Rovensky', 'https://github.com/rdev/liquid-glass-react', 'Reference for bending light at the edge of a panel. The lens here is our own code.'],

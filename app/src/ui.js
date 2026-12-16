@@ -1,3 +1,5 @@
+import { feel, tickOnTap } from './haptics.js';
+
 // Small DOM helpers and the pieces every game shares.
 export function h(tag, props = {}, ...kids) {
   const el = document.createElement(tag);
@@ -15,6 +17,8 @@ export function h(tag, props = {}, ...kids) {
 export function paint(stage, ...nodes) {
   const key = stage.contains(document.activeElement) ? document.activeElement.dataset.k : null;
   stage.replaceChildren(...nodes.flat().filter(Boolean));
+  tickOnTap(stage);
+  feel(stage);
   if (key) stage.querySelector(`[data-k="${key}"]:not(:disabled)`)?.focus({ preventScroll: true });
 }
 

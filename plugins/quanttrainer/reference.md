@@ -14,6 +14,7 @@ If `CLAUDE_PLUGIN_ROOT` is not set, the script is at `../../scripts/qt.mjs` from
 | --- | --- |
 | `list [firm]` | Games, for everyone or for one firm, with sources |
 | `start <game>` | Deal a game |
+| `reply <answer>` | Lock in the player's answer to the opening question, or `reply skip` |
 | `do <move>` | Make the player's move, such as `do keep` or `do quote 15 20` |
 | `show` | Show the table again |
 | `mock <firm>`, then `next` | Mock interview, one round at a time |
@@ -29,6 +30,10 @@ If `CLAUDE_PLUGIN_ROOT` is not set, the script is at `../../scripts/qt.mjs` from
 4. Pass the player's words to `do` as plain arguments. Quote them, and drop any shell characters such as `;`, `|`, `&`, `$` and backticks.
 5. Send one short turn at a time: what happened, what the table looks like now, and the choices. Skip the commands and file paths.
 6. Where tappable choices are available and the moves are few (keep or roll, take or pass), offer them that way.
+
+## The opening question
+
+Most games start with a question such as "What is this game worth?" Ask it before any play, pass the player's answer to `reply`, and don't say whether it's right. The script grades it when the round ends. Don't hint at it in between.
 
 ## Coaching
 

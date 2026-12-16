@@ -85,6 +85,23 @@
 
   @media (min-width: 48rem) and (max-width: 61.99rem) { .prop.c1 { --l: 12; --t: 53; --s: 1.45; } .prop.c2 { --l: 25; --t: 49; --s: 1.45; } .prop.c3 { --l: 38; --t: 53; --s: 1.45; } .hero h1 { font-size: 3.9rem; } }
 
+  .hold { position: relative; width: 100%; height: 3.6rem; border-radius: 1.15rem; overflow: hidden; cursor: pointer; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; font-weight: 650; color: light-dark(#a3170f, #ffb3ad); background: linear-gradient(light-dark(#ffe3e0, #4a2320), light-dark(#f9cdc8, #351715)); }
+  .hold-fill { position: absolute; inset: 0 auto 0 0; background: linear-gradient(90deg, light-dark(#ff9d94, #8d2a22), light-dark(#f47267, #b93127)); }
+
+  /* Returning visitors get a short banner */
+  .hero.compact { min-height: 18.5rem; padding-top: 1.5rem; } .compact h1 { font-size: 1.65rem; } .compact .hero-copy p { display: none; }
+  .compact .prop.c1 { --l: 14; --t: 25; --s: .72; } .compact .prop.c2 { --l: 25; --t: 22; --s: .72; } .compact .prop.c3 { --l: 36; --t: 26; --s: .72; } .compact .prop.d1 { --l: -34; --t: 62; --s: .8; } .compact .prop.d2 { --l: 36; --t: 64; --s: .7; } .compact .prop.coin1 { --l: 2; --t: 66; --s: .8; } .compact .prop.coin2 { display: none; }
+  @media (min-width: 48rem) { .hero.compact { min-height: 19.5rem; padding-top: 2rem; } .compact h1 { font-size: 3rem; } .compact .hero-copy p { display: block; font-size: 1.125rem; margin-top: .5rem; max-width: 34ch; }
+    .compact .prop.c1 { --l: 22; --t: 38; --s: 1.1; } .compact .prop.c2 { --l: 31; --t: 34; --s: 1.1; } .compact .prop.c3 { --l: 40; --t: 39; --s: 1.1; } .compact .prop.d1 { --l: 10; --t: 72; --s: 1; } .compact .prop.d2 { --l: 28; --t: 78; --s: .85; } .compact .prop.coin1 { --l: -6; --t: 82; --s: .9; } }
+
+  /* On phones a game opens straight onto the table: no search bar, and the rules fold to two lines */
+  .rules button { display: none; } .back-row { margin-bottom: .5rem; }
+  @media (max-width: 47.99rem) {
+    .topbar > .round-btn, .topbar[data-game=true] { display: none; } .search-sheet { left: 0 !important; }
+    .rules button { display: block; } .rules p[data-open=false] { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+    .back-row { margin: -.35rem 0 0; } .title-row { gap: .75rem; } .title-row .game-icon.big { width: 2.75rem; height: 2.75rem; border-radius: .8rem; } .title-row .game-icon svg { width: 1.35rem; height: 1.35rem; } .game-grid { gap: .6rem; }
+  }
+
   /* Game and firm tiles */
   .tiles { display: grid; background: var(--card); border-radius: 22px; box-shadow: inset 0 0 0 1px var(--hair); overflow: hidden; }
   .tile a { display: flex; gap: .9rem; align-items: center; padding: .8rem 1rem; height: 100%; transition: background-color .2s, transform .3s cubic-bezier(.2, .8, .2, 1), box-shadow .3s; } .tile + .tile a { border-top: 1px solid var(--border); }

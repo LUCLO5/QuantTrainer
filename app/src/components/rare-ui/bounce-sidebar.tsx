@@ -1,6 +1,6 @@
 // Bounce Sidebar by Rare UI (https://rareui.com). Copyright (c) 2026 Swami Malode.
 // Used under the license in this folder, which is not this repo's MIT license.
-// Changes: plain links instead of next/link, theme colors, larger targets, hides the dot when no item matches,
+// Changes: plain links instead of next/link, theme colors, larger targets, headings that fold their group, hides the dot when no item matches,
 // and follows the app's animation setting.
 "use client";
 
@@ -16,7 +16,7 @@ const useIsomorphicLayoutEffect =
 export type BounceSidebarItem =
   | string
   | { label: string; href?: string }
-  | { label: string; heading: true };
+  | { label: string; heading: true; open?: boolean; onToggle?: () => void };
 
 export type BounceSidebarProps = Omit<ComponentProps<"ul">, "onChange"> & {
   items: BounceSidebarItem[];
@@ -137,15 +137,19 @@ export function BounceSidebar({
         if (typeof item !== "string" && "heading" in item) {
           return (
             <li
-              key={`${index}-${label}`}
+              key={label}
               ref={(el) => {
                 itemRefs.current[index] = el;
               }}
-              role="presentation"
               data-slot="bounce-sidebar-heading"
-              className="px-1 pb-1 pt-6 text-[13px] font-semibold text-foreground first:pt-0"
+              className="px-1 pt-3 text-[14px] font-semibold text-foreground first:pt-0"
             >
-              {label}
+              {item.onToggle ? (
+                <button type="button" aria-expanded={item.open} onClick={item.onToggle} className="flex w-full cursor-pointer items-center justify-between gap-2 rounded-lg py-1.5 text-left leading-5">
+                  {label}
+                  <svg aria-hidden viewBox="0 0 24 24" width={15} height={15} fill="none" stroke="currentColor" strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round" className="text-muted-foreground transition-transform duration-200" style={{ transform: item.open ? "rotate(180deg)" : undefined }}><path d="M6 9l6 6 6-6" /></svg>
+                </button>
+              ) : label}
             </li>
           );
         }
@@ -159,7 +163,7 @@ export function BounceSidebar({
 
         return (
           <li
-            key={`${index}-${label}`}
+            key={label}
             ref={(el) => {
               itemRefs.current[index] = el;
             }}

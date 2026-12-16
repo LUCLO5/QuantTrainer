@@ -12,7 +12,7 @@ Read `${CLAUDE_PLUGIN_ROOT}/reference.md` first (`../../reference.md` from this 
 ## Steps
 
 1. If the player named a game or a skill, start the closest match. If not, offer three: one quick (`three-rolls`), one trading (`make-a-market`) and one drill (`interview-questions`).
-2. Run `start <id>`, put the question in your own words, and play one move at a time with `do`.
+2. Run `start <id>`, ask the opening question and lock in the answer with `reply`, then play one move at a time with `do`.
 3. Debrief, then suggest what to play next. If they have scores, run `scores` and pick something weak or untried.
 
 ## Games

@@ -1,27 +1,26 @@
-import { die, shuffle, rerollValue, bankRoll, bankValue, deckDraw, deckValue, skipWin, bestSkip, offerLoss, fromLoss } from '@lib/math.js';
+import { die, shuffle, rerollValue, bankRoll, bankValue, deckDraw, deckValue, skipWin, bestSkip, offerLoss, fromLoss, HANDS, LOSS } from '@lib/math.js';
 import { h, paint, btn, row, say, big, facts, dieFace, playingCard, num, signed, money, pct, count } from '../ui.js';
 
+
+// Both dice games play five hands to a round, so one roll can't settle the score.
+const note = (slips) => (slips.length ? slips.sort((a, b) => b.cost - a.cost).slice(0, 2).map((x) => x.text) : ['Every choice was the right one, whatever the dice did.']);
+const tally = (hand, total) => facts([['Hand', `${hand} of ${HANDS}`], ['Won so far', money(total)]]);
+const finish = (done, id, total, lost, slips) => done({ score: fromLoss(lost, LOSS[id]), value: total / HANDS, good: !slips.length, headline: `You average ${money(total / HANDS)} a hand`, notes: note(slips) });
 
 const threeRolls = {
   id: 'three-rolls',
   score: { kind: 'avg', label: 'Your average', fmt: money, perfect: money(rerollValue(3)) },
   play(stage, done) {
-    let rolls = 0, face = 0, lost = 0; const slips = [];
+    let hand = 1, total = 0, lost = 0, rolls = 0, face = 0; const slips = [];
     const judge = (kept) => {
-      const next = rerollValue(3 - rolls);
-      if (kept ? face < next : face > next) lost += Math.abs(face - next);
-      if (kept ? face < next : face > next) slips.push(kept
-        ? `You kept a ${face} with ${count(3 - rolls, 'roll')} left. Rolling again was worth ${money(next)}.`
-        : `You gave up a ${face} with ${count(3 - rolls, 'roll')} left. Rolling again was only worth ${money(next)}.`);
+      const next = rerollValue(3 - rolls), cost = kept ? next - face : face - next;
+      if (cost > 1e-9) { lost += cost; slips.push({ cost, text: `You ${kept ? 'kept' : 'gave up'} a ${face} with ${count(3 - rolls, 'roll')} left. Rolling again was ${kept ? '' : 'only '}worth ${money(next)}.` }); }
     };
-    const end = (kept) => {
-      if (kept) judge(true);
-      draw(true);
-      done({ score: fromLoss(lost, 1.5), value: face, good: !slips.length, headline: `${money(face)}. ${slips.length ? 'Not how the math plays it' : 'Played perfectly'}`, notes: slips.length ? slips : ['Every choice was the right one, whatever the dice did.'] });
-    };
+    const end = (kept) => { if (kept) judge(true); total += face; draw(true, kept); if (hand === HANDS) finish(done, 'three-rolls', total, lost, slips); };
+    const next = () => { hand++; rolls = face = 0; draw(); };
     const roll = () => { if (rolls) judge(false); face = die(); rolls++; if (rolls === 3) end(false); else draw(); };
-    const draw = (over) => paint(stage, dieFace(face, 'new'), say(!rolls ? 'Three rolls available.' : over ? `You take ${money(face)}.` : `You have a ${face}. ${count(3 - rolls, 'roll')} left.`),
-      over ? null : row(rolls ? btn(`Keep ${money(face)}`, () => end(true), { k: 'keep' }) : null, btn(rolls ? 'Roll again' : 'Roll', roll, { main: true, k: 'roll' })));
+    const draw = (over, kept) => paint(stage, tally(hand, total), dieFace(face, kept ? '' : 'new'), say(!rolls ? 'Three rolls available.' : over ? `You take ${money(face)}.` : `You have a ${face}. ${count(3 - rolls, 'roll')} left.`),
+      over ? (hand < HANDS ? btn('Next hand', next, { main: true, k: 'roll' }) : null) : row(rolls ? btn(`Keep ${money(face)}`, () => end(true), { k: 'keep' }) : null, btn(rolls ? 'Roll again' : 'Roll', roll, { main: true, k: 'roll' })));
     draw();
   },
 };
@@ -30,20 +29,17 @@ const rollOrBank = {
   id: 'roll-or-bank',
   score: { kind: 'avg', label: 'Your average', fmt: money, perfect: money(bankValue(0)) },
   play(stage, done) {
-    let pot = 0, last = 0, lost = 0; const slips = [];
-    const end = (bust) => {
-      draw(true, bust);
-      done({ score: fromLoss(lost, 3), value: bust ? 0 : pot, good: !slips.length, headline: bust ? `A six. You lose the pot` : `You bank ${money(pot)}`,
-        notes: slips.length ? [slips[0]] : [bust ? 'Every roll was right, and you were unlucky. A six comes up 1 time in 6.' : 'Every choice was the right one.'] });
-    };
+    let hand = 1, total = 0, lost = 0, pot = 0, last = 0; const slips = [];
+    const slip = (cost, text) => { if (cost > 1e-9) { lost += cost; slips.push({ cost, text }); } };
+    const end = (bust) => { if (!bust) total += pot; draw(true, bust); if (hand === HANDS) finish(done, 'roll-or-bank', total, lost, slips); };
+    const next = () => { hand++; pot = last = 0; draw(); };
     const roll = () => {
-      if (pot > 15) lost += pot - bankRoll(pot);
-      if (pot > 15) slips.push(`You rolled with ${money(pot)} in the pot. One more roll was worth ${money(bankRoll(pot))} on average, so banking was better.`);
+      if (pot > 15) slip(pot - bankRoll(pot), `You rolled with ${money(pot)} in the pot. One more roll was worth ${money(bankRoll(pot))} on average, so banking was better.`);
       last = die(); if (last === 6) return end(true); pot += last; draw();
     };
-    const bank = () => { if (pot < 15) lost += bankValue(pot) - pot; if (pot < 15) slips.push(`You banked at ${money(pot)}. Playing on was worth ${money(bankValue(pot))} on average.`); end(false); };
-    const draw = (over, bust) => paint(stage, dieFace(last, bust ? 'new bust' : 'new'), big(money(bust ? 0 : pot)), say(over ? (bust ? `The pot was ${money(pot)}.` : 'Banked.') : 'In the pot'),
-      over ? null : row(pot ? btn('Bank it', bank) : null, btn('Roll', roll, { main: true })));
+    const bank = () => { slip(bankValue(pot) - pot, `You banked at ${money(pot)}. Playing on was worth ${money(bankValue(pot))} on average.`); end(false); };
+    const draw = (over, bust) => paint(stage, tally(hand, total), dieFace(last, bust ? 'new bust' : over ? '' : 'new'), big(money(bust ? 0 : pot)), say(over ? (bust ? (pot ? `A six. The ${money(pot)} pot is gone.` : 'A six right away. Nothing this hand.') : `Banked ${money(pot)}.`) : 'In the pot'),
+      over ? (hand < HANDS ? btn('Next hand', next, { main: true, k: 'Roll' }) : null) : row(pot ? btn('Bank it', bank) : null, btn('Roll', roll, { main: true })));
     draw();
   },
 };
@@ -67,7 +63,7 @@ const redBlack = {
     const stop = () => { const v = deckValue(red, black); slip(v, `You stopped with ${red} red and ${black} black left. Playing on was worth another ${money(v)}.`); end(); };
     const draw = (over) => {
       const c = deck[i - 1];
-      paint(stage, playingCard(c?.label.slice(0, -1), c?.label.slice(-1), { isNew: !!c, deck: !c || i < 52 }),
+      paint(stage, playingCard(c?.label.slice(0, -1), c?.label.slice(-1), { isNew: !!c && (!over || i === 52), deck: !c || i < 52 }),
         big(score ? signed(score).replace(/(\d)/, '$$$1') : '$0'), facts([['Red left', red], ['Black left', black]]),
         over ? null : row(btn('Stop', stop), btn('Turn a card', turn, { main: true })));
     };

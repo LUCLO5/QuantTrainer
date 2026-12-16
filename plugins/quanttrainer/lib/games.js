@@ -2,7 +2,7 @@
 export const games = {
   'three-rolls': {
     title: `Three rolls`, group: 'Stopping', short: `Keep the die or roll again, up to three times.`,
-    ask: `You can roll a die up to three times. After each roll you can stop and take that many dollars, or give it up and roll again. What is the game worth, and when do you stop?`,
+    ask: `You can roll a die up to three times. After each roll you can stop and take that many dollars, or give it up and roll again. What is the game worth, and when do you stop? A round is five hands.`,
     answer: [
       `Work backward. One roll is worth $3.50, so with one roll left you keep a 4, 5 or 6.`,
       `With two rolls left the game is worth ½ × 5 + ½ × 3.50 = $4.25, so on the first roll you keep only a 5 or 6.`,
@@ -11,7 +11,7 @@ export const games = {
   },
   'roll-or-bank': {
     title: `Roll or bank`, group: 'Stopping', short: `Build a pot until you bank it. A six takes everything.`,
-    ask: `You roll a die as many times as you like. A 1 to 5 adds that many dollars to the pot. A 6 ends the game and you get nothing. You can bank the pot at any point. When do you stop?`,
+    ask: `You roll a die as many times as you like. A 1 to 5 adds that many dollars to the pot. A 6 ends the game and you get nothing. You can bank the pot at any point. When do you stop? A round is five hands.`,
     answer: [
       `Compare the pot now with one more roll. With s dollars in the pot, rolling once more gives (5s + 15)/6 on average.`,
       `That beats s only while s is below 15. So roll under $15, and bank above it. At exactly $15 the two are equal.`,
@@ -172,4 +172,24 @@ export const groups = {
   Strategy: 'Out-think the other side',
   Trading: 'Trade and bet',
   Drills: 'Quick drills',
+};
+
+// The question to answer before playing, as an interviewer would ask it. `a` is the answer (or
+// every right answer), `tol` how near counts as right, `near` how near counts as close.
+export const openers = {
+  'three-rolls': { q: 'What is one hand worth, in dollars?', a: [14 / 3], tol: 0.07, near: 0.35, say: 'It’s worth $4.67.' },
+  'roll-or-bank': { q: 'You should bank once the pot reaches how many dollars?', a: [15, 16], tol: 0, near: 2, say: 'Bank at $15. At exactly $15, rolling and banking are equal.' },
+  'red-and-black': { q: 'What is this game worth, in dollars?', a: [2.6245], tol: 0.15, near: 0.7, say: 'It’s worth $2.62.' },
+  'best-offer': { q: 'How many offers do you let go before you start choosing?', a: [7], tol: 0, near: 1, say: 'Let the first 7 go, then take the first one that beats them all.' },
+  'race-to-100': { q: 'If you go first, what number do you open with?', a: [1], tol: 0, near: 0, say: 'Open with 1. That puts you on the 1, 12, 23… ladder to 100.' },
+  'coins-in-a-line': { q: 'Which plan guarantees you never lose?', options: ['Take the bigger end every time', 'Take all the odd spots, or all the even ones', 'Copy your opponent’s side'], a: ['Take all the odd spots, or all the even ones'], say: 'Take all the odd spots or all the even ones, whichever adds up to more.' },
+  'twelve-balls': { q: 'How many balls go on each side for the first weighing?', a: [4], tol: 0, near: 0, say: 'Four against four. It splits the 24 possibilities into three groups of 8.' },
+  'two-eggs': { q: 'What is the fewest drops that always works?', a: [14], tol: 0, near: 2, say: 'It takes 14.' },
+  'heads-tails-race': { q: 'Your opponent picks heads, heads, heads. What’s your best reply?', options: ['TTT', 'HHT', 'THH', 'HTH'], a: ['THH'], say: 'THH, which wins 7 times in 8.' },
+  'three-doors': { q: 'If you always switch, how often do you win?', a: [2 / 3], tol: 0.011, near: 0.05, pct: true, say: 'Two times in three.' },
+  'ace-king-queen': { q: 'You act first with a queen. How often should you bluff?', a: [1 / 3], tol: 0.02, near: 0.1, pct: true, say: 'One time in three.' },
+  'goal-suit': { q: 'You can see 5 spades, 2 clubs, 2 hearts and 1 diamond. Which suit is most likely the goal?', options: ['Spades', 'Clubs', 'Hearts', 'Diamonds'], a: ['Clubs'], say: 'Clubs. Spades look like the 12-card suit, so the goal is the other black suit.' },
+  'make-a-market': { q: 'Before any dice are rolled, what is fair value for the sum of five?', a: [17.5], tol: 0, near: 1, say: 'Fair value is 17.5, which is 3.5 for each die.' },
+  'card-market': { q: 'Before any cards turn over, what is fair value for the sum of four?', a: [28], tol: 0, near: 2, say: 'Fair value is 28, because the average card is worth 7.' },
+  'sixty-percent-coin': { q: 'What share of your money should you bet on each flip?', a: [0.2], tol: 0.005, near: 0.05, pct: true, say: 'Bet 20%, the chance of winning minus the chance of losing.' },
 };

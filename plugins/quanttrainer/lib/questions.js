@@ -173,3 +173,13 @@ export function arithmetic() {
   for (const o of offsets) { if (wrong.size === 3) break; wrong.add(fix(a + o * step)); }
   return { q: `${x} ${kind === '-' ? '−' : kind} ${y}`, a, options: shuffle([a, ...wrong]) };
 }
+
+// Grades an answer to a game's opening question: 'right', 'close', 'off', or null if unreadable.
+export function gradeOpener(o, text) {
+  if (o.options) return o.a.some((x) => x.toLowerCase() === String(text).trim().toLowerCase()) ? 'right' : 'off';
+  const xs = readAnswer(String(text)).flatMap((x) => (o.pct && x > 1 ? [x / 100] : [x]));
+  if (!xs.length) return null;
+  const miss = Math.min(...xs.flatMap((x) => o.a.map((a) => Math.abs(x - a)))) - 1e-9;
+  return miss <= o.tol ? 'right' : miss <= o.near ? 'close' : 'off';
+}
+export const OPENER_POINTS = { right: 100, close: 50, off: 0, skip: 0 };

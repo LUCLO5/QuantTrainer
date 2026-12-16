@@ -131,8 +131,8 @@ export function bestSkip(n) {
 // Making markets. Half the time the trader has seen the next reveal, which moves fair value
 // by one of `moves` ({ d, p }). Otherwise they are a customer on a random side who pays up to
 // `urgency` over fair value. The bid and the ask earn separately, so each is optimized alone.
-export const DICE = { count: 5, urgency: 3, start: [10, 20] };
-export const CARDS = { count: 4, urgency: 7, start: [20, 40] };
+export const DICE = { count: 5, urgency: 3, start: [10, 20], range: [5, 30] };
+export const CARDS = { count: 4, urgency: 7, start: [20, 40], range: [4, 52] };
 export const diceFair = (seen) => seen.reduce((a, b) => a + b, 0) + 3.5 * (DICE.count - seen.length);
 export const diceMoves = () => [1, 2, 3, 4, 5, 6].map((f) => ({ d: f - 3.5, p: 1 / 6 }));
 
@@ -222,6 +222,10 @@ export function dealGoal(cards) {
 // Scores run from 0 to 100 and grade decisions, not luck.
 export const clamp = (x) => Math.round(Math.min(100, Math.max(0, x)));
 export const fromLoss = (lost, scale) => clamp(100 * (1 - lost / scale));
+// Dice rounds are five hands, so one obvious or lucky roll can't settle the score. `lost` is the
+// expected value given up over the whole round, and `LOSS` is the amount that scores zero.
+export const HANDS = 5;
+export const LOSS = { 'three-rolls': 3, 'roll-or-bank': 6 };
 export const betScore = (bets, p) => {
   const top = growth(kelly(p), p);
   return clamp((100 * bets.reduce((t, f) => t + Math.max(0, growth(f, p) / top), 0)) / bets.length);
@@ -232,3 +236,12 @@ export const rangeScore = (lo, hi, truth) => (truth < lo || truth > hi ? 0 : cla
 // Kelly fraction for an even-money bet, and log growth per flip at fraction f.
 export const kelly = (p) => Math.max(0, 2 * p - 1);
 export const growth = (f, p) => (f >= 1 ? -Infinity : p * Math.log(1 + f) + (1 - p) * Math.log(1 - f));
+
+// A track's score averages the games you've played. The level also needs half the track tried,
+// so one good round can't read as ready.
+export function track(scores) {
+  const tried = scores.filter((x) => x != null), total = scores.length;
+  const score = tried.length ? Math.round(tried.reduce((a, b) => a + b, 0) / tried.length) : 0;
+  const level = !tried.length ? 'Not started' : tried.length < total / 2 ? 'Getting started' : score >= 85 ? 'Interview ready' : score >= 65 ? 'Strong' : score >= 40 ? 'Improving' : 'Building';
+  return { score, tried: tried.length, total, level };
+}

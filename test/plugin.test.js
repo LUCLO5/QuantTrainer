@@ -5,8 +5,9 @@ import { mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import * as M from '../plugins/quanttrainer/lib/math.js';
-import { games, gameIds, groups } from '../plugins/quanttrainer/lib/games.js';
+import { games, gameIds, groups, openers } from '../plugins/quanttrainer/lib/games.js';
 import { firms } from '../plugins/quanttrainer/lib/firms.js';
+import { gradeOpener } from '../plugins/quanttrainer/lib/questions.js';
 import { engine, play, Oops } from '../plugins/quanttrainer/lib/engine.js';
 
 const pick = (...xs) => xs[M.rand(xs.length)];
@@ -74,10 +75,39 @@ test('the command line plays a whole mock interview', () => {
   for (const [i, id] of f.mock.entries()) {
     if (i) out = qt('next');
     assert.match(out, new RegExp(`round ${i + 1} of ${f.mock.length}`));
+    if (openers[id]) { assert.equal(spawnSync('node', [script, 'do', 'roll'], { env }).status, 1); out = qt('reply', String(openers[id].options ? openers[id].a[0] : openers[id].a[0].toFixed(3))); assert.doesNotMatch(out, /right|close/); }
     for (let k = 0; k < 60 && !/Round over/.test(out); k++) { const s = JSON.parse(readFileSync(join(home, 'state.json'))).game.state; out = qt('do', ...perfect[id](s).split(' ')); }
-    assert.match(out, /Score: 100 of 100/);
+    assert.match(out, /Score: 100 of 100/); if (openers[id]) assert.match(out, /is right\./);
   }
-  assert.match(out, /Overall: 100 of 100/); assert.match(qt('scores'), /Jane Street track: \d+ of 100/);
+  assert.match(out, /Overall: 100 of 100/); assert.match(qt('scores'), /Jane Street track: 100 of 100, 4 of 6 games tried \(Interview ready\)/);
   assert.equal(spawnSync('node', [script, 'do', 'roll'], { env }).status, 1);
   rmSync(home, { recursive: true });
+});
+
+test('opening questions have the answers the math gives', () => {
+  const a = (id) => openers[id].a[0], near = (x, y) => assert.ok(Math.abs(x - y) < 1e-3, `${x} ${y}`);
+  near(a('three-rolls'), M.rerollValue(3)); near(a('red-and-black'), M.deckValue(26, 26)); near(a('best-offer'), M.bestSkip(20)); near(a('race-to-100'), M.raceMove(0)); near(a('two-eggs'), M.eggDrops(2, 100));
+  near(a('make-a-market'), M.diceFair([])); near(a('card-market'), M.cardFair([])); near(a('sixty-percent-coin'), M.kelly(0.6)); near(a('ace-king-queen'), M.AKQ.bluff);
+  assert.equal(a('heads-tails-race'), M.penneyReply('HHH')); const odds = M.goalOdds([5, 2, 2, 1]); assert.equal(a('goal-suit').toLowerCase(), M.SUITS[odds.indexOf(Math.max(...odds))]);
+  for (const [id, o] of Object.entries(openers)) { assert.ok(games[id], id); assert.ok(o.q && o.say); if (o.options) assert.ok(o.options.includes(o.a[0]), id); }
+});
+test('opening answers are graded as right, close or off', () => {
+  const g = (id, x) => gradeOpener(openers[id], x);
+  for (const x of ['4.67', '$4.67', '14/3', '4.7']) assert.equal(g('three-rolls', x), 'right', x);
+  assert.equal(g('three-rolls', '4.50'), 'close'); assert.equal(g('three-rolls', '3.5'), 'off'); assert.equal(g('three-rolls', 'lots'), null);
+  for (const x of ['20%', '20', '0.2', '1/5']) assert.equal(g('sixty-percent-coin', x), 'right', x);
+  for (const x of ['2/3', '67%', '66.7', '0.67']) assert.equal(g('three-doors', x), 'right', x);
+  assert.equal(g('sixty-percent-coin', '60%'), 'off'); assert.equal(g('two-eggs', '13'), 'close'); assert.equal(g('twelve-balls', '6'), 'off'); assert.equal(g('goal-suit', 'clubs'), 'right'); assert.equal(g('goal-suit', 'Spades'), 'off');
+});
+test('track scores skip games nobody has played', () => {
+  assert.deepEqual(M.track([90, null, null, null]), { score: 90, tried: 1, total: 4, level: 'Getting started' });
+  assert.equal(M.track([90, 88, null, null]).level, 'Interview ready'); assert.equal(M.track([null]).level, 'Not started'); assert.equal(M.track([0, 0]).level, 'Building');
+});
+
+test('dice rounds are five hands, so one roll cannot settle the score', () => {
+  const s = engine['three-rolls'].start(); let hands = 0;
+  while (!s.done) { if (s.rolls === 0) hands++; play('three-rolls', s, 'roll'); if (!s.done && s.rolls) { const before = s.hand; play('three-rolls', s, 'keep'); assert.ok(s.done || s.hand === before + 1); } }
+  assert.equal(hands, M.HANDS);
+  const b = engine['roll-or-bank'].start(); let n = 0; while (!b.done && n++ < 500) play('roll-or-bank', b, b.pot >= 1 ? 'bank' : 'roll');
+  assert.ok(b.done.score < 30, `banking at once every time scored ${b.done.score}`);
 });

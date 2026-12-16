@@ -39,7 +39,8 @@ A small script deals the cards, rolls the dice and keeps score, so Claude never 
 
 - A round scores 100 if every decision was right, even if you were unlucky. Mistakes cost points by how much expected value they gave up. Drills score by right answers.
 - A game's score is the average of your last five rounds.
-- A track's score averages all its games. Games you haven't tried count as zero.
+- A track's score averages the games you've played and shows how many you've tried. You need to try half of a track before it gets a level.
+- Most games open with the interview question itself, such as "What is this game worth?" Your answer is graded after the round. In a mock interview it counts for a quarter of each round.
 
 The levels (40 improving, 65 strong, 85 interview ready) are this project's own and don't come from any firm.
 
@@ -74,7 +75,7 @@ npm run build   # writes the site to docs/
 - [Liquid Glass React](https://github.com/rdev/liquid-glass-react) by Max Rovensky: reference for bending light at the edge of a panel. The lens here is our own code.
 - [RareUI](https://rareui.in) by Swapnil Kalambe, a different library with a similar name: inspired the floating tab bar and the press-and-hold button, built from scratch here
 - [Apple Human Interface Guidelines](https://developer.apple.com/design/human-interface-guidelines): design principles
-- [Motion](https://motion.dev), [Lucide](https://lucide.dev), [Inter](https://rsms.me/inter/), [React](https://react.dev), [Tailwind CSS](https://tailwindcss.com) and [Vite](https://vite.dev)
+- [ios-haptics](https://github.com/tijnjh/ios-haptics), [Motion](https://motion.dev), [Lucide](https://lucide.dev), [Inter](https://rsms.me/inter/), [React](https://react.dev), [Tailwind CSS](https://tailwindcss.com) and [Vite](https://vite.dev)
 
 **The book**
 - *A Practical Guide to Quantitative Finance Interviews* by Xinfeng Zhou inspired the project. None of its text is used here. If QuantTrainer helps you, buy the book.

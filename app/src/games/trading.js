@@ -1,5 +1,6 @@
 import { die, shuffle, quoteEV, bestQuote, trader, DICE, CARDS, diceFair, diceMoves, cardFair, cardMoves, cardName, kelly, fromLoss, betScore, rangeScore, clamp } from '@lib/math.js';
 import { drawFacts } from '@lib/questions.js';
+import { buzz } from '../haptics.js';
 import { h, paint, btn, row, say, p, big, facts, dieFace, playingCard, num, signed, money, pct } from '../ui.js';
 
 // One market-making game, played on dice or on cards.
@@ -22,11 +23,25 @@ const marketGame = ({ id, rules, reveal, fairOf, movesOf, piece, what }) => ({
       done({ score: fromLoss(cost, top * 1.25), value: pnl, good: cost < top * 0.4, headline: `The sum is ${total}. You ${pnl > 0 ? 'make' : pnl < 0 ? 'lose' : 'break even'}${pnl ? ` ${num(Math.abs(pnl))}` : ''}`,
         notes: [worst?.text ?? 'Your quotes were close to the best available all game.', `Luck aside, your quotes were worth ${signed(top - cost)} points. Perfect quotes were worth ${signed(top)}.`] });
     };
-    const step = (name, get, set, ok) => h('div', { class: 'step', role: 'group', 'aria-label': name }, h('span', {}, name), h('b', { 'aria-live': 'polite' }, num(get())),
-      row([-1, -0.5, 0.5, 1].map((d) => { const b = btn(`${d < 0 ? '−' : '+'}${Math.abs(d) === 1 ? '1' : '½'}`, () => { set(get() + d); draw(); }, { disabled: !ok(get() + d), k: name + d }); b.setAttribute('aria-label', `${d < 0 ? 'Lower' : 'Raise'} by ${Math.abs(d)}`); return b; })));
+    // Two prices on one line: drag either handle, type a number, or nudge by a half.
+    const prices = () => {
+      const [lo, hi] = rules.range, half = (x) => Math.round(x * 2) / 2, at = (x) => ((x - lo) / (hi - lo)) * 100;
+      const side = (key, name) => {
+        const isBid = key === 'bid', get = () => (isBid ? bid : ask);
+        const set = (x) => { const v = half(x), was = get(); if (!Number.isNaN(v)) { if (isBid) bid = Math.min(Math.max(v, lo), ask - 0.5); else ask = Math.max(Math.min(v, hi), bid + 0.5); } if (get() !== was) buzz('detent'); sync(); };
+        const box = h('input', { type: 'text', inputmode: 'decimal', id: key, 'data-k': key, autocomplete: 'off', onfocus: () => box.select(), onchange: () => set(box.value.trim() === '' ? NaN : Number(box.value)), onkeydown: (e) => { const d = { ArrowUp: 0.5, ArrowDown: -0.5 }[e.key]; if (d) { e.preventDefault(); set(get() + d); } if (e.key === 'Enter') { e.preventDefault(); set(Number(box.value)); box.select(); } } });
+        const slide = h('input', { type: 'range', min: lo, max: hi, step: 0.5, 'aria-label': `${name}, slider`, 'data-k': `${key}-slide`, oninput: () => set(Number(slide.value)) });
+        const nudge = (d) => { const b = btn(d < 0 ? '−½' : '+½', () => set(get() + d), { k: key + d }); b.setAttribute('aria-label', `${d < 0 ? 'Lower' : 'Raise'} ${isBid ? 'your bid' : 'your ask'} by a half`); return b; };
+        return { get, box, slide, el: h('div', { class: 'step' }, h('label', { for: key }, name), row(nudge(-0.5), box, nudge(0.5))) };
+      };
+      const b = side('bid', 'You buy at'), a = side('ask', 'You sell at'), fill = h('i', {}), width = h('p', { class: 'under', 'aria-live': 'polite' }, '');
+      const sync = () => { for (const x of [b, a]) { x.box.value = String(x.get()); x.slide.value = x.get(); } fill.style.left = `${at(bid)}%`; fill.style.right = `${100 - at(ask)}%`; width.textContent = `${num(ask - bid)} wide`; b.slide.style.zIndex = bid > (lo + hi) / 2 ? 3 : 2; };
+      sync();
+      return h('div', { class: 'quote' }, b.el, a.el, h('div', { class: 'duo' }, fill, b.slide, a.slide, h('span', {}, num(lo)), h('span', {}, num(hi))), width);
+    };
     const draw = (over) => paint(stage, row(items.map((v, i) => piece(i < seen ? v : 0, i === seen - 1, i))), say(log),
       facts([['Contracts', signed(pos, 0)], ['Cash', signed(cash)]]),
-      over ? null : h('div', { class: 'quote' }, step('You buy at', () => bid, (v) => { bid = v; }, (v) => v >= 0 && v < ask), step('You sell at', () => ask, (v) => { ask = v; }, (v) => v <= 60 && v > bid)),
+      over ? null : prices(),
       over ? null : btn(`Quote round ${seen + 1} of ${rules.count}`, quote, { main: true, k: 'quote' }));
     draw();
   },
@@ -65,7 +80,7 @@ const coinBet = {
       const b = btn(`Flip ${n + 1} of ${FLIPS}`, flip, { main: true, k: 'flip', disabled: !f });
       paint(stage, last ? h('div', { class: `coin new ${last === 'T' ? 'tails' : ''}`, 'aria-hidden': 'true' }, last) : null, big(money(cash)), say(log || 'Choose your bet, then flip.'),
         over ? chart() : null, over ? p('Solid line: you. Dashed line: betting 20% every time.') : null,
-        over ? null : h('div', { style: 'width:100%' }, label, h('input', { id: 'bet', type: 'range', min: 0, max: 100, step: 1, value: Math.round(f * 100), 'data-k': 'bet', oninput: (e) => { f = e.target.value / 100; label.textContent = `Bet ${pct(f)}: ${money(cash * f)}`; b.disabled = !f; } })), over ? null : b);
+        over ? null : h('div', { style: 'width:100%' }, label, h('input', { id: 'bet', type: 'range', min: 0, max: 100, step: 1, value: Math.round(f * 100), 'data-k': 'bet', oninput: (e) => { f = e.target.value / 100; buzz('detent'); label.textContent = `Bet ${pct(f)}: ${money(cash * f)}`; b.disabled = !f; } })), over ? null : b);
     };
     draw();
   },

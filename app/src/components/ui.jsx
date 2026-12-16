@@ -3,7 +3,10 @@ import { useEffect, useId, useRef, useState } from 'react';
 import { cva } from 'class-variance-authority';
 import { Accordion, Dialog, Progress, Switch, ToggleGroup } from 'radix-ui';
 
-import { motion } from 'motion/react';
+import { animate, motion, useMotionValue, useMotionValueEvent, useTransform } from 'motion/react';
+import { hapticTrigger } from 'ios-haptics';
+import { buzz } from '../haptics.js';
+import { still } from '../prefs.js';
 import { ChevronDown, ChevronRight } from 'lucide-react';
 import { cn } from '../lib/utils.js';
 import { AnimatedCounter } from './rare-ui/animated-counter.tsx';
@@ -102,18 +105,33 @@ export const Modal = ({ trigger, title, children, actions }) => (
 );
 export const ModalClose = Dialog.Close;
 
-// Press and hold to confirm, with pointer or keyboard, so nothing is wiped by a stray tap.
+// Press and hold to confirm. It behaves like something heavy: it resists at first, sinks as you lean
+// on it, strains near the end, then drops. Let go early and it springs back with nothing done.
+const TICKS = [0.04, 0.14, 0.25, 0.36, 0.46, 0.55, 0.63, 0.7, 0.76, 0.82, 0.87, 0.92, 0.96];
 export function HoldButton({ children, holding, onDone }) {
-  const [on, setOn] = useState(false), timer = useRef(null);
-  const stop = () => { clearTimeout(timer.current); setOn(false); };
-  const start = () => { if (on) return; setOn(true); timer.current = setTimeout(() => { setOn(false); onDone(); }, 1200); };
-  useEffect(() => () => clearTimeout(timer.current), []);
+  const p = useMotionValue(0), pop = useMotionValue(1), [on, setOn] = useState(false), run = useRef(null), tick = useRef(0), box = useRef(null), quiet = still();
+  const width = useTransform(p, (v) => `${v * 100}%`), sink = useTransform(p, [0, 1], [0, quiet ? 0 : 4]);
+  const scale = useTransform(() => (quiet ? 1 : (1 - 0.05 * p.get()) * pop.get()));
+  const x = useTransform(p, (v) => (quiet || v < 0.7 ? 0 : Math.sin(v * 190) * (v - 0.7) * 5));
+  const shadow = useTransform(p, (v) => `inset 0 ${1 + v * 7}px ${2 + v * 16}px rgb(0 0 0 / ${0.06 + v * 0.26}), 0 ${5 * (1 - v)}px ${14 * (1 - v)}px -6px rgb(0 0 0 / .35)`);
+  useEffect(() => { hapticTrigger(box.current); return () => run.current?.stop(); }, []);
+  useMotionValueEvent(p, 'change', (v) => { if (run.current?.down && v >= TICKS[tick.current]) { buzz([10 + Math.round(v * 26)]); tick.current++; } });
+  const stop = () => { if (!run.current?.down) return; run.current.stop(); setOn(false); run.current = animate(p, 0, quiet ? { duration: 0 } : { type: 'spring', stiffness: 420, damping: 17, mass: 1.3, restDelta: 0.001 }); };
+  const start = () => {
+    if (run.current?.down) return;
+    run.current?.stop(); tick.current = 0; setOn(true);
+    const press = animate(p, 1, { duration: 1.6 * (1 - p.get()), ease: [0.55, 0.04, 0.75, 0.9], onComplete: () => {
+      run.current = null; setOn(false); buzz('slam');
+      if (!quiet) animate(pop, [0.97, 1.05, 1], { duration: 0.34, ease: 'easeOut' });
+      setTimeout(onDone, quiet ? 0 : 300);
+    } });
+    run.current = Object.assign(press, { down: true });
+  };
   const key = (f) => (e) => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); if (!e.repeat) f(); } };
   return (
-    <button type="button" onPointerDown={start} onPointerUp={stop} onPointerLeave={stop} onPointerCancel={stop} onBlur={stop} onKeyDown={key(start)} onKeyUp={key(stop)} onContextMenu={(e) => e.preventDefault()}
-      className="relative h-12 w-full cursor-pointer touch-none select-none overflow-hidden rounded-full bg-bad/10 text-[17px] font-semibold text-bad">
-      <span aria-hidden className="absolute inset-y-0 left-0 bg-bad/20" style={{ width: on ? '100%' : 0, transition: on ? 'width 1.2s linear' : 'width .2s' }} />
+    <motion.button ref={box} type="button" style={{ scale, x, y: sink, boxShadow: shadow }} onPointerDown={start} onPointerUp={stop} onPointerLeave={stop} onPointerCancel={stop} onBlur={stop} onKeyDown={key(start)} onKeyUp={key(stop)} onContextMenu={(e) => e.preventDefault()} className="hold">
+      <motion.span aria-hidden className="hold-fill" style={{ width }} />
       <span className="relative">{on ? holding : children}</span>
-    </button>
+    </motion.button>
   );
 }
