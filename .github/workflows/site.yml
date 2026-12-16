@@ -1,4 +1,4 @@
-# Tests every push, then asks GitHub Pages to rebuild the site.
+# Tests every push, then publishes docs/ to GitHub Pages.
 name: Test and publish
 on:
   push:
@@ -7,16 +7,38 @@ on:
 permissions:
   contents: read
   pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: true
 jobs:
-  site:
+  test:
     runs-on: ubuntu-latest
+    outputs:
+      source: ${{ steps.pages.outputs.source }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 22
       - run: node --test
-      - name: Rebuild the site
-        run: gh api -X POST "repos/${{ github.repository }}/pages/builds"
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: docs
+      # If Pages publishes from a branch, ask it to rebuild. Otherwise the next job deploys.
+      - id: pages
         env:
           GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api "repos/${{ github.repository }}/pages" --jq '{build_type, source, status, html_url}' || true
+          if gh api -X POST "repos/${{ github.repository }}/pages/builds"; then echo "source=branch" >> "$GITHUB_OUTPUT"; else echo "source=workflow" >> "$GITHUB_OUTPUT"; fi
+  deploy:
+    needs: test
+    if: needs.test.outputs.source == 'workflow'
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@v4
