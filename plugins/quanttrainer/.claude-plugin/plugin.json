@@ -1,0 +1,10 @@
+{
+  "name": "quanttrainer",
+  "version": "1.0.0",
+  "description": "Play classic quant interview games inside Claude, with practice tracks and mock interviews for Jane Street, Citadel Securities, Optiver, SIG, IMC, DRW, Five Rings and Akuna. Independent, not affiliated with any firm.",
+  "author": { "name": "Lucian Lonsdale", "url": "https://github.com/LUCLO5" },
+  "homepage": "https://luclo5.github.io/QuantTrainer/",
+  "repository": "https://github.com/LUCLO5/QuantTrainer",
+  "license": "MIT",
+  "keywords": ["quant", "interview", "probability", "trading", "games", "market-making"]
+}

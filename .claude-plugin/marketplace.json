@@ -1,0 +1,13 @@
+{
+  "name": "quanttrainer",
+  "owner": { "name": "Lucian Lonsdale", "url": "https://github.com/LUCLO5" },
+  "metadata": { "description": "QuantTrainer: quant interview games you can play inside Claude" },
+  "plugins": [
+    {
+      "name": "quanttrainer",
+      "source": "./plugins/quanttrainer",
+      "description": "Classic quant interview games, firm tracks and mock interviews, dealt and scored by a real engine.",
+      "category": "learning"
+    }
+  ]
+}

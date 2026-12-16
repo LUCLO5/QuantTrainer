@@ -1,0 +1,34 @@
+@import 'tailwindcss';
+
+/* shadcn/ui token names, with Apple's white, black and grouped greys. */
+:root {
+  color-scheme: light dark;
+  --background: light-dark(#ffffff, #000000); --foreground: light-dark(#1d1d1f, #f5f5f7);
+  --card: light-dark(#f5f5f7, #1c1c1e); --raised: light-dark(#ffffff, #3a3a3c); --secondary: light-dark(#e8e8ed, #2c2c2e);
+  --border: light-dark(#dcdce1, #38383a); --muted-foreground: light-dark(#66666b, #a1a1a6);
+  --primary: #0071e3; --primary-hover: #0064c8; --link: light-dark(#0066cc, #4da3ff);
+  --good: light-dark(#1a7f37, #3ddc6d); --warn: light-dark(#a35200, #ffb340); --bad: light-dark(#c9271e, #ff6961);
+}
+:root[data-theme=light] { color-scheme: light; }
+:root[data-theme=dark] { color-scheme: dark; }
+
+@theme inline {
+  --font-sans: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Inter', 'Segoe UI', Roboto, sans-serif;
+  --color-background: var(--background); --color-foreground: var(--foreground); --color-card: var(--card); --color-raised: var(--raised);
+  --color-secondary: var(--secondary); --color-border: var(--border); --color-muted-foreground: var(--muted-foreground);
+  --color-primary: var(--primary); --color-primary-hover: var(--primary-hover); --color-link: var(--link);
+  --color-good: var(--good); --color-warn: var(--warn); --color-bad: var(--bad);
+}
+@layer base {
+  html { -webkit-text-size-adjust: 100%; }
+  body { @apply bg-background text-foreground font-sans text-[17px] leading-normal antialiased; }
+  h1, h2, h3 { text-wrap: balance; }
+  p { text-wrap: pretty; }
+  :focus-visible { outline: 3px solid var(--link); outline-offset: 2px; }
+  h1:focus { outline: none; }
+}
+.glass { background: color-mix(in srgb, var(--background) 86%, transparent); backdrop-filter: saturate(180%) blur(22px); -webkit-backdrop-filter: saturate(180%) blur(22px); }
+.fold[data-state=open] { animation: open .22s ease-out; } .fold[data-state=closed] { animation: open .18s ease-in reverse; }
+@keyframes open { from { height: 0; } to { height: var(--radix-accordion-content-height); } }
+.fade { animation: fade .16s ease-out; } @keyframes fade { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { *, ::before, ::after { animation: none !important; transition: none !important; } }

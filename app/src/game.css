@@ -1,0 +1,65 @@
+/* The play area. Pieces keep real-world colors in both themes. */
+.stage { --ink: #1d2b3a; --white: #fff; background: var(--card); border-radius: 22px; padding: 1.5rem 1rem; min-height: 17rem; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1.125rem; text-align: center; font-variant-numeric: tabular-nums; }
+.stage > p { max-width: 46ch; }
+.big { font-size: 2.75rem; line-height: 1.1; font-weight: 700; letter-spacing: -.035em; }
+.q { font-size: 1.25rem; line-height: 1.4; font-weight: 600; letter-spacing: -.01em; text-align: left; max-width: 34ch !important; width: 100%; }
+.why { text-align: left; }
+.row { display: flex; flex-wrap: wrap; gap: .625rem; justify-content: center; align-items: center; }
+.ok { color: var(--good); font-weight: 600; } .no { color: var(--bad); font-weight: 600; }
+.under { font-size: .9375rem; color: var(--muted-foreground); margin-top: .35rem; }
+
+.stage .btn { font: inherit; font-weight: 600; min-height: 2.875rem; padding: .5rem 1.25rem; border-radius: 99px; background: var(--secondary); color: var(--foreground); cursor: pointer; touch-action: manipulation; transition: transform .12s, background-color .15s; }
+.stage .btn.main { background: var(--primary); color: #fff; }
+@media (hover: hover) { .stage .btn:hover:not(:disabled) { background: var(--border); } .stage .btn.main:hover:not(:disabled) { background: var(--primary-hover); } }
+.stage .btn:active:not(:disabled) { transform: scale(.97); } .stage .btn:disabled { opacity: .35; cursor: default; }
+
+.die { width: 4.5rem; height: 4.5rem; border-radius: 1.05rem; background: var(--white); display: grid; grid-template: repeat(3, 1fr) / repeat(3, 1fr); padding: .6rem; place-items: center; box-shadow: 0 1px 2px #0003, 0 6px 16px #0000001f; }
+.die i { width: .75rem; height: .75rem; border-radius: 50%; background: var(--ink); }
+.die.sm { width: 2.9rem; height: 2.9rem; border-radius: .7rem; padding: .36rem; } .die.sm i { width: .48rem; height: .48rem; }
+.die.blank { background: var(--secondary); box-shadow: none; color: var(--muted-foreground); font-weight: 600; display: flex; align-items: center; justify-content: center; }
+.die.bust { background: #d70015; } .die.bust i { background: #fff; }
+.new { animation: land .3s cubic-bezier(.2, 1.4, .4, 1); } @keyframes land { from { transform: rotate(-16deg) scale(.75); } }
+
+.card { width: 4.5rem; height: 6.4rem; border-radius: .6rem; background: var(--white); color: var(--ink); font-size: 1.875rem; font-weight: 700; display: grid; place-content: center; box-shadow: 0 1px 2px #0003, 0 6px 16px #0000001f; }
+.card.red { color: #d70015; } .card.sm { width: 3.4rem; height: 4.8rem; font-size: 1.5rem; }
+.card.back { background: repeating-linear-gradient(45deg, #1d4f91 0 5px, #2a62ab 5px 10px); border: 4px solid #fff; }
+.coin { width: 2.9rem; height: 2.9rem; border-radius: 50%; background: #f2c14e; box-shadow: inset 0 0 0 3px #d79f1f; color: #3a2900; font-weight: 700; display: grid; place-content: center; }
+button.coin { cursor: pointer; outline: 3px solid var(--primary); outline-offset: 3px; margin: 0 .4rem; } button.coin:focus-visible { outline-color: var(--foreground); }
+.coin.tails { background: #d5d9de; box-shadow: inset 0 0 0 3px #aab0b8; color: #23272c; }
+
+.picks { display: grid; grid-template-columns: repeat(5, 1fr); gap: .5rem; width: 100%; max-width: 22rem; } .stage .picks .btn { padding: .5rem 0; border-radius: .8rem; }
+.track { width: 100%; max-width: 26rem; height: .6rem; border-radius: 9px; background: var(--border); overflow: hidden; } .track i { display: block; height: 100%; border-radius: 9px; background: var(--primary); transition: width .3s; }
+
+.scale { width: 100%; max-width: 27rem; } .beam { height: .375rem; border-radius: 9px; background: var(--muted-foreground); margin: 0 18%; transition: transform .4s cubic-bezier(.3, 1.4, .5, 1); }
+.post { width: .375rem; height: 1.5rem; background: var(--muted-foreground); margin: 0 auto -1.5rem; }
+.pans { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; padding-top: 1.5rem; }
+.pan { min-height: 7.25rem; border-bottom: .375rem solid var(--muted-foreground); border-radius: 0 0 .9rem .9rem; display: flex; flex-wrap: wrap; gap: .3rem; align-content: flex-end; justify-content: center; padding: .4rem; transition: transform .4s cubic-bezier(.3, 1.4, .5, 1); }
+.tilt-left .beam { transform: rotate(-4deg); } .tilt-right .beam { transform: rotate(4deg); }
+.tilt-left .pan:first-child, .tilt-right .pan:last-child { transform: translateY(.8rem); } .tilt-left .pan:last-child, .tilt-right .pan:first-child { transform: translateY(-.8rem); }
+.ball { width: 2.75rem; height: 2.75rem; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff, #cfd6de); color: var(--ink); font-weight: 700; cursor: pointer; touch-action: manipulation; box-shadow: 0 1px 3px #0004; }
+.ball[aria-pressed=true] { background: var(--primary); color: #fff; }
+.log { text-align: left; list-style: decimal inside; color: var(--muted-foreground); font-size: .9375rem; }
+
+.floors { display: grid; grid-template-columns: repeat(10, 1fr); gap: 2px; width: 100%; max-width: 27rem; }
+.floors button { aspect-ratio: 1; min-width: 0; border-radius: .35rem; background: var(--raised); color: var(--foreground); font-size: .8125rem; font-weight: 600; cursor: pointer; touch-action: manipulation; }
+@media (hover: hover) { .floors button:hover:not(:disabled) { background: var(--primary); color: #fff; } }
+.floors .safe { background: color-mix(in srgb, var(--good) 22%, var(--card)); } .floors .breaks { background: color-mix(in srgb, var(--bad) 24%, var(--card)); } .floors button:disabled { cursor: default; }
+
+.doors { display: grid; grid-template-columns: repeat(3, 1fr); gap: .875rem; width: 100%; max-width: 20rem; }
+.door { aspect-ratio: 3/5; border-radius: .8rem .8rem .2rem .2rem; background: #1d4f91; color: #fff; font-weight: 700; font-size: 1.75rem; cursor: pointer; transition: background-color .2s; }
+.door.picked { outline: 4px solid var(--link); outline-offset: 3px; } .door.open { background: var(--secondary); color: var(--foreground); font-size: 1.0625rem; } .door.car { background: #f2c14e; color: #3a2900; } .door:disabled { cursor: default; }
+
+.facts { display: flex; gap: 1.75rem; } .facts span { display: block; color: var(--muted-foreground); font-size: .9375rem; } .facts b { font-size: 1.25rem; font-weight: 700; }
+.quote { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); gap: .75rem; width: 100%; max-width: 34rem; }
+.step { background: var(--raised); border-radius: 1rem; padding: .75rem; } .step > span { color: var(--muted-foreground); font-size: .9375rem; } .step > b { display: block; font-size: 1.875rem; line-height: 1.25; margin-bottom: .4rem; }
+.step .row { flex-wrap: nowrap; gap: .375rem; } .stage .step .btn { flex: 1; padding: 0; border-radius: .7rem; }
+.suits { display: grid; grid-template-columns: repeat(4, 1fr); gap: .5rem; width: 100%; max-width: 24rem; }
+.suit { background: var(--white); color: var(--ink); border-radius: .9rem; padding: .7rem 0; display: grid; justify-items: center; cursor: pointer; box-shadow: 0 1px 3px #0002; } .suit .sym { font-size: 2rem; line-height: 1.1; } .suit.red .sym { color: #d70015; } .suit b { font-size: 1.375rem; } .suit span:last-child { font-size: .875rem; } .suit:disabled { cursor: default; }
+
+.stage label { font-weight: 600; }
+.stage input[type=range] { width: min(100%, 24rem); height: 2.75rem; accent-color: var(--primary); display: block; margin: 0 auto; }
+.stage input[type=text] { font-size: 1.1875rem; font-weight: 600; width: 10rem; height: 2.875rem; padding: 0 .9rem; border-radius: .8rem; border: 1px solid var(--border); background: var(--raised); }
+.range { display: flex; flex-wrap: wrap; gap: .75rem; justify-content: center; align-items: flex-end; } .range label { display: grid; gap: .25rem; text-align: left; } .stage .range input { width: 8.5rem; }
+.choices { display: grid; grid-template-columns: 1fr 1fr; gap: .625rem; width: 100%; max-width: 22rem; } .stage .choices .btn { font-size: 1.25rem; min-height: 3.5rem; border-radius: 1rem; }
+.chart { width: 100%; max-width: 30rem; } .seq { font-size: 1.5rem; font-weight: 700; letter-spacing: .02em; overflow-wrap: anywhere; }
+@media (min-width: 40rem) { .stage { padding: 2.25rem 2rem; min-height: 21rem; } }
