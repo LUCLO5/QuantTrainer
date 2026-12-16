@@ -62,7 +62,7 @@ npm run build   # writes the site to docs/
 | `plugins/quanttrainer/lib` | The math, questions, firm tracks and game engine, shared by the site and the plugin |
 | `plugins/quanttrainer/skills` | One skill per track, written by `node scripts/build-skills.mjs` |
 | `app/` | The website source |
-| `docs/` | The built website, served by GitHub Pages |
+| `docs/` and `index.html` | The built website. Run the build to change them, don't edit them by hand |
 
 ## Credits
 
